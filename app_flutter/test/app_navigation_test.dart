@@ -67,5 +67,6 @@ void main() {
     await tester.tap(find.text('Resume'));
     await tester.pumpAndSettle();
     expect(find.text('Paused'), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
   });
 }
