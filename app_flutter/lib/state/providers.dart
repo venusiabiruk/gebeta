@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ai/ai_service.dart';
 import '../services/saved_game_store.dart';
+import '../services/settings_store.dart';
+import '../services/sound_service.dart';
 import '../services/stats_store.dart';
 import 'game_controller.dart';
 import 'game_ui_state.dart';
@@ -31,7 +33,24 @@ final savedGameStoreProvider = Provider<SavedGameStore>(
   ),
 );
 
+/// Persistent player settings.
+final settingsStoreProvider = Provider<SettingsStore>(
+  (ref) => SharedPreferencesSettingsStore(
+    SharedPreferences.getInstance(),
+  ),
+);
+
+/// Sound service. Replace the no-op implementation when audio is implemented.
+final soundServiceProvider = Provider<SoundService>(
+  (ref) => NoopSoundService(),
+);
+
 /// Main game controller.
 final gameControllerProvider = NotifierProvider<GameController, GameUiState>(
   GameController.new,
 );
+
+/// The saved game, if there is one. Home reads it to decide about Resume.
+final savedGameProvider = FutureProvider.autoDispose<GameSnapshot?>((ref) {
+  return ref.read(savedGameStoreProvider).load();
+});
