@@ -206,6 +206,40 @@ void paintRing(
 
 /// The count pill of a hole, outside the hole: above it for the top row
 /// ([above] true), below it for the bottom row.
+
+/// A pill with [text] centered at [center]; [height] is its height. It shows
+/// the count of a hole and the seeds in the hand.
+void paintPill(
+  Canvas canvas,
+  Offset center,
+  String text,
+  double height,
+  BoardPalette palette,
+) {
+  final label = TextPainter(
+    text: TextSpan(
+      text: text,
+      style: TextStyle(
+        color: palette.pillText,
+        fontSize: height * 0.62,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  final width = math.max(height * 1.6, label.width + height * 0.8);
+  canvas.drawRRect(
+    RRect.fromRectAndRadius(
+      Rect.fromCenter(center: center, width: width, height: height),
+      Radius.circular(height / 2),
+    ),
+    Paint()..color = palette.pillFill,
+  );
+  label.paint(canvas, center - Offset(label.width / 2, label.height / 2));
+}
+
+/// The count pill of a hole, outside the hole: above it for the top row
+/// ([above] true), below it for the bottom row.
 void paintHolePill(
   Canvas canvas,
   Offset holeCenter,
@@ -216,30 +250,14 @@ void paintHolePill(
 }) {
   final height = holeRadius * pillHeightFactor;
   final offset = holeRadius * (1 + pillGapFactor) + height / 2;
-  final center = holeCenter + Offset(0, above ? -offset : offset);
-
-  final text = TextPainter(
-    text: TextSpan(
-      text: '$count',
-      style: TextStyle(
-        color: palette.pillText,
-        fontSize: height * 0.62,
-        fontWeight: FontWeight.w700,
-      ),
-    ),
-    textDirection: TextDirection.ltr,
-  )..layout();
-  final width = math.max(height * 1.6, text.width + height * 0.8);
-  canvas.drawRRect(
-    RRect.fromRectAndRadius(
-      Rect.fromCenter(center: center, width: width, height: height),
-      Radius.circular(height / 2),
-    ),
-    Paint()..color = palette.pillFill,
+  paintPill(
+    canvas,
+    holeCenter + Offset(0, above ? -offset : offset),
+    '$count',
+    height,
+    palette,
   );
-  text.paint(canvas, center - Offset(text.width / 2, text.height / 2));
 }
-
 /// A capture pit: a tall slot holding up to 30 pebbles (the count of the pit is
 /// shown in the score box of the game screen).
 void paintPit(
