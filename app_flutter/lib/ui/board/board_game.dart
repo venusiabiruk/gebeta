@@ -82,6 +82,10 @@ class BoardGame extends FlameGame {
   /// How many seeds are drawn in the air right now.
   int get flyingSeedCount => _seeds.where((s) => s.visible).length;
 
+  /// The seed counts of the position at rest (after a turn: its final board).
+  List<int> get holeCounts => List.unmodifiable(_holeCounts);
+  List<int> get pitCounts => List.unmodifiable(_pitCounts);
+
   BoardPalette get palette => _palette;
   set palette(BoardPalette value) {
     _palette = value;
