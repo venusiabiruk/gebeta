@@ -36,11 +36,18 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   /// Pause: the controller ignores taps while the menu is open.
   Future<void> _pause() async {
-    final controller = ref.read(gameControllerProvider.notifier);
-    controller.setPaused(true);
-    await showPauseOverlay(context);
-    controller.setPaused(false);
-  }
+      final controller = ref.read(gameControllerProvider.notifier);
+
+      controller.setPaused(true);
+
+      try {
+        await showPauseOverlay(context, ref);
+      } finally {
+        if (mounted) {
+          controller.setPaused(false);
+        }
+      }
+    }
 
   /// Show the result a moment after the last move, so the player sees it.
   Future<void> _showResultSoon() async {

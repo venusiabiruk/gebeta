@@ -20,6 +20,9 @@ class GameController extends Notifier<GameUiState> {
 
   // Who starts the game after this one (saved with the game).
   int _nextFirstPlayer = 0;
+  // The player who started the current game.
+// Used when restarting so the initial board is reproduced exactly.
+  int _startingPlayer = 0;
 
   // An AI move that arrived while the game was paused. It is played on resume.
   int? _heldAiMove;
@@ -33,20 +36,22 @@ class GameController extends Notifier<GameUiState> {
     unawaited(_begin(config));
   }
 
-  /// Same config, a new game.
+  
+  /// Restart the same game with the same starting player and configuration.
   void restartGame() {
     final config = state.config;
     if (config != null) {
-      startGame(config);
+      unawaited(_begin(config, firstPlayer: _startingPlayer));
     }
   }
 
-  Future<void> _begin(GameConfig config) async {
+  Future<void> _begin(GameConfig config, {int? firstPlayer}) async {
     _gameId++;
     final id = _gameId;
     _heldAiMove = null;
 
-    final first = await _pickFirstPlayer(config);
+    final first = firstPlayer ?? await _pickFirstPlayer(config);
+    _startingPlayer = first;
     if (id != _gameId) return; // abandoned or restarted while we waited
     _nextFirstPlayer = 1 - first;
 
@@ -84,10 +89,12 @@ class GameController extends Notifier<GameUiState> {
 
   /// Continue a saved game. It shows the saved position at once, no animation.
   void resumeGame(GameSnapshot snapshot) {
+    
     _gameId++;
     final id = _gameId;
     _heldAiMove = null;
     _nextFirstPlayer = snapshot.nextFirstPlayer;
+    _startingPlayer = 1 - snapshot.nextFirstPlayer;
 
     state = GameUiState(
       game: snapshot.state,
@@ -228,6 +235,12 @@ class GameController extends Notifier<GameUiState> {
         _play(held);
       }
     }
+  }
+    /// A late AI answer is ignored, like after abandonGame.
+  void leaveGame() {
+    _gameId++; // any AI answer still on its way is now ignored
+    _heldAiMove = null;
+    state = GameUiState.initial();
   }
 
   /// Back to idle and the saved game is deleted.

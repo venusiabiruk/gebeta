@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../state/providers.dart';
 import 'routes.dart';
 import 'widgets.dart';
 
 /// The pause menu. Resume closes it; Quit to Home asks first.
-Future<void> showPauseOverlay(BuildContext context) {
-  // TODO(U2): call GameController.setPaused(true) before and setPaused(false) after.
+Future<void> showPauseOverlay(BuildContext context, WidgetRef ref) {
   return showDialog<void>(
     context: context,
     barrierDismissible: false,
     builder: (dialogContext) => Dialog(
       backgroundColor: const Color(0xFF6E371B),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: SizedBox(
@@ -19,28 +22,41 @@ Future<void> showPauseOverlay(BuildContext context) {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Paused', style: Theme.of(dialogContext).textTheme.headlineMedium),
+              Text(
+                'Paused',
+                style: Theme.of(dialogContext).textTheme.headlineMedium,
+              ),
               const SizedBox(height: 16),
+
+              // Resume and Restart
               Row(
                 children: [
                   Expanded(
                     child: GButton(
                       'Resume',
                       primary: true,
-                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      onPressed: () {
+                        Navigator.of(dialogContext).pop();
+                      },
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: GButton(
                       'Restart',
-                      // TODO(U2): call GameController.restartGame().
-                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      onPressed: () {
+                        ref.read(gameControllerProvider.notifier).restartGame();
+
+                        Navigator.of(dialogContext).pop();
+                      },
                     ),
                   ),
                 ],
               ),
+
               const SizedBox(height: 12),
+
+              // Settings and Quit
               Row(
                 children: [
                   Expanded(
@@ -58,8 +74,17 @@ Future<void> showPauseOverlay(BuildContext context) {
                       'Quit to Home',
                       onPressed: () async {
                         final leave = await showLeaveGameDialog(dialogContext);
-                        if (leave == true && dialogContext.mounted && context.mounted) {
+
+                        if (leave == true &&
+                            dialogContext.mounted &&
+                            context.mounted) {
+                          // Abandon the game and delete its saved snapshot.
+                          ref
+                              .read(gameControllerProvider.notifier)
+                              .abandonGame();
+
                           Navigator.of(dialogContext).pop();
+
                           Navigator.of(context).pushNamedAndRemoveUntil(
                             Routes.home,
                             (route) => false,
@@ -85,14 +110,15 @@ Future<bool?> showLeaveGameDialog(BuildContext context) {
     builder: (dialogContext) => AlertDialog(
       backgroundColor: const Color(0xFF6E371B),
       title: const Text('Leave this game?'),
-      content: const Text('If you leave now, this game will be lost.'),
+      content: const Text(
+        'If you leave now, this game will be lost.',
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(false),
           child: const Text('Keep playing'),
         ),
         TextButton(
-          // TODO(U2): call GameController.abandonGame() only if the game should not be kept.
           onPressed: () => Navigator.of(dialogContext).pop(true),
           child: const Text('Leave'),
         ),

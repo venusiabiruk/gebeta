@@ -464,4 +464,42 @@ void main() {
       expect(saved.saved.length, 2);
     });
   });
+    group('leaving', () {
+    test('leaveGame goes idle but keeps the saved game', () async {
+      final saved = RecordingSavedGameStore();
+      final container = makeContainer(saved: saved);
+      final controller = container.read(gameControllerProvider.notifier);
+      controller.startGame(twoPlayers);
+      await pumpEventQueue();
+      controller.onHoleTapped(
+        legalMoves(container.read(gameControllerProvider).game).first,
+      );
+      await pumpEventQueue();
+      expect(saved.saved.length, 1);
+
+      controller.leaveGame();
+      await pumpEventQueue();
+
+      expect(container.read(gameControllerProvider).phase, Phase.idle);
+      expect(await saved.load(), isNotNull);
+    });
+
+    test('abandonGame goes idle and clears the saved game', () async {
+      final saved = RecordingSavedGameStore();
+      final container = makeContainer(saved: saved);
+      final controller = container.read(gameControllerProvider.notifier);
+      controller.startGame(twoPlayers);
+      await pumpEventQueue();
+      controller.onHoleTapped(
+        legalMoves(container.read(gameControllerProvider).game).first,
+      );
+      await pumpEventQueue();
+
+      controller.abandonGame();
+      await pumpEventQueue();
+
+      expect(container.read(gameControllerProvider).phase, Phase.idle);
+      expect(await saved.load(), isNull);
+    });
+  });
 }
