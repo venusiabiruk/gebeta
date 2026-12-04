@@ -1,11 +1,12 @@
-/// Contract for applying the player's sound and haptic preferences.
+import '../engine/events.dart';
+
 abstract class SoundService {
   void setEnabled(bool enabled);
   void setMusicEnabled(bool enabled);
   void setHapticsEnabled(bool enabled);
+  void onEvent(GameEvent event);
 }
 
-/// Temporary implementation until audio functionality is added.
 class NoopSoundService implements SoundService {
   @override
   void setEnabled(bool enabled) {}
@@ -15,4 +16,7 @@ class NoopSoundService implements SoundService {
 
   @override
   void setHapticsEnabled(bool enabled) {}
+
+  @override
+  void onEvent(GameEvent event) {}
 }

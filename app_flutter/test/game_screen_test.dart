@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gebeta/ai/ai_service.dart';
+import 'package:gebeta/state/fakes.dart';
 import 'package:gebeta/app.dart' show gebetaTheme;
 import 'package:gebeta/engine/engine.dart';
 import 'package:gebeta/services/saved_game_store.dart';
@@ -13,6 +13,7 @@ import 'package:gebeta/ui/board/board_view.dart';
 import 'package:gebeta/ui/screens/game_screen.dart';
 import 'package:gebeta/ui/screens/result_screen.dart';
 import 'package:gebeta/ui/screens/routes.dart';
+import 'package:gebeta/ai/levels.dart'; 
 
 const twoPlayers = GameConfig(mode: GameMode.twoPlayers);
 const vsNovice = GameConfig(
@@ -54,6 +55,9 @@ Future<ProviderContainer> openGame(
 
   await tester.pumpWidget(
     ProviderScope(
+      overrides: [
+        settingsStoreProvider.overrideWithValue(FakeSettingsStore()),
+      ],
       child: MaterialApp(
         theme: gebetaTheme(),
         routes: {
