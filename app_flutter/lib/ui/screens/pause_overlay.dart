@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../state/providers.dart';
 import '../../state/providers.dart';
 import 'routes.dart';
 import 'widgets.dart';
 
-/// The pause menu. Resume closes it; Quit to Home asks first.
+/// The pause menu: Resume, Restart, Settings, Quit to Home.
+/// The caller (the Game screen) sets the paused flag before and after.
 Future<void> showPauseOverlay(BuildContext context, WidgetRef ref) {
   return showDialog<void>(
     context: context,
@@ -22,10 +25,8 @@ Future<void> showPauseOverlay(BuildContext context, WidgetRef ref) {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                'Paused',
-                style: Theme.of(dialogContext).textTheme.headlineMedium,
-              ),
+              Text('Paused',
+                  style: Theme.of(dialogContext).textTheme.headlineMedium),
               const SizedBox(height: 16),
 
               // Resume and Restart
@@ -45,8 +46,8 @@ Future<void> showPauseOverlay(BuildContext context, WidgetRef ref) {
                     child: GButton(
                       'Restart',
                       onPressed: () {
+                        // Same settings, a new game.
                         ref.read(gameControllerProvider.notifier).restartGame();
-
                         Navigator.of(dialogContext).pop();
                       },
                     ),
@@ -62,10 +63,9 @@ Future<void> showPauseOverlay(BuildContext context, WidgetRef ref) {
                   Expanded(
                     child: GButton(
                       'Settings',
-                      onPressed: () {
-                        Navigator.of(dialogContext).pop();
-                        Navigator.of(context).pushNamed(Routes.settings);
-                      },
+                      // The menu stays open underneath, so Back returns to it.
+                      onPressed: () => Navigator.of(dialogContext)
+                          .pushNamed(Routes.settings),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -73,23 +73,17 @@ Future<void> showPauseOverlay(BuildContext context, WidgetRef ref) {
                     child: GButton(
                       'Quit to Home',
                       onPressed: () async {
+                        final controller =
+                            ref.read(gameControllerProvider.notifier);
                         final leave = await showLeaveGameDialog(dialogContext);
-
-                        if (leave == true &&
-                            dialogContext.mounted &&
-                            context.mounted) {
-                          // Abandon the game and delete its saved snapshot.
-                          ref
-                              .read(gameControllerProvider.notifier)
-                              .abandonGame();
-
-                          Navigator.of(dialogContext).pop();
-
-                          Navigator.of(context).pushNamedAndRemoveUntil(
-                            Routes.home,
-                            (route) => false,
-                          );
-                        }
+                        if (leave != true) return;
+                        if (!dialogContext.mounted || !context.mounted) return;
+                        Navigator.of(dialogContext).pop(); // close the menu
+                        controller.leaveGame();
+                        Navigator.of(context).pushNamedAndRemoveUntil(
+                          Routes.home,
+                          (route) => false,
+                        );
                       },
                     ),
                   ),
@@ -104,6 +98,7 @@ Future<void> showPauseOverlay(BuildContext context, WidgetRef ref) {
 }
 
 /// Asks before leaving a game. Returns true when the player chooses Leave.
+/// The game is saved after every move, so leaving does not lose it.
 Future<bool?> showLeaveGameDialog(BuildContext context) {
   return showDialog<bool>(
     context: context,
@@ -111,7 +106,7 @@ Future<bool?> showLeaveGameDialog(BuildContext context) {
       backgroundColor: const Color(0xFF6E371B),
       title: const Text('Leave this game?'),
       content: const Text(
-        'If you leave now, this game will be lost.',
+        'Your progress is saved. You can continue from the home screen.',
       ),
       actions: [
         TextButton(
