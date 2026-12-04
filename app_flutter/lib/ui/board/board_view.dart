@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import '../../services/settings_store.dart';
 import '../../engine/events.dart';
 import '../../engine/game_state.dart';
 
@@ -14,6 +14,14 @@ import '../../engine/game_state.dart';
 /// It is a StatefulWidget (the guide says StatelessWidget) because it must run
 /// code once when [events] arrives. The constructor, which is the contract,
 /// is unchanged.
+/// 
+class BoardViewController {
+  VoidCallback? _skip;
+
+  void skip() {
+    _skip?.call();
+  }
+}
 class BoardView extends StatefulWidget {
   const BoardView({
     super.key,
@@ -25,6 +33,9 @@ class BoardView extends StatefulWidget {
     this.onEventsDone,
     this.onEventStarted,
     this.flipForPlayerOne = false,
+    this.speed = AnimationSpeed.normal,
+    this.theme = BoardTheme.darkWood,
+    this.controller,
   });
 
   /// The position drawn at rest, before any event.
@@ -50,7 +61,9 @@ class BoardView extends StatefulWidget {
 
   /// Rotate the whole board 180 degrees so that player 1 sits at the bottom.
   final bool flipForPlayerOne;
-
+  final AnimationSpeed speed;
+  final BoardTheme theme;
+  final BoardViewController? controller;
   @override
   State<BoardView> createState() => _BoardViewState();
 }

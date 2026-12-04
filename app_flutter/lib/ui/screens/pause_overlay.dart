@@ -85,7 +85,7 @@ Future<bool?> showLeaveGameDialog(BuildContext context) {
     builder: (dialogContext) => AlertDialog(
       backgroundColor: const Color(0xFF6E371B),
       title: const Text('Leave this game?'),
-      content: const Text('Your progress is saved. You can continue from the home screen.'),
+      content: const Text('If you leave now, this game will be lost.'),
       actions: [
         TextButton(
           onPressed: () => Navigator.of(dialogContext).pop(false),

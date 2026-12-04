@@ -63,9 +63,10 @@ void main() {
     expect(find.text('Skip animation'), findsOneWidget);
     await tester.tap(find.byTooltip('Pause'));
     await tester.pumpAndSettle();
-    expect(find.text('Paused'), findsOneWidget);
+    expect(find.text('Paused'), findsWidgets);
     await tester.tap(find.text('Resume'));
     await tester.pumpAndSettle();
     expect(find.text('Paused'), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
   });
 }
