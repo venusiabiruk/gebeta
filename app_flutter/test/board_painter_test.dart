@@ -306,6 +306,22 @@ void main() {
         expect(pixelAt(data, size, 86, 38).a, 0.0);
       });
     });
+
+    testWidgets('paintPill draws a pill at any place, for any text', (
+      tester,
+    ) async {
+      await tester.runAsync(() async {
+        // A pill 20 high centered at (100, 100) is at least 32 wide, so its
+        // left end reaches x = 84.
+        final data = await render(
+          size,
+          size,
+          (canvas) => paintPill(canvas, center, '12', 20, palettes[0]),
+        );
+        expect(pixelAt(data, size, 86, 100), palettes[0].pillFill);
+        expect(pixelAt(data, size, 86, 130).a, 0.0);
+      });
+    });
   });
 
   group('pit', () {
