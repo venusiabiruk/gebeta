@@ -9,7 +9,7 @@ import 'package:gebeta/state/providers.dart';
 import 'package:gebeta/ui/screens/game_screen.dart';
 import 'package:gebeta/ui/screens/routes.dart';
 import 'package:gebeta/ui/screens/settings_screen.dart';
-
+import 'package:gebeta/state/fakes.dart';
 const twoPlayers = GameConfig(mode: GameMode.twoPlayers);
 
 /// Pump frames for a while without waiting for endless animations to stop.
@@ -46,6 +46,11 @@ Future<ProviderContainer> openGame(WidgetTester tester) async {
 
   await tester.pumpWidget(
     ProviderScope(
+      overrides: [
+        savedGameStoreProvider.overrideWithValue(FakeSavedGameStore()),
+        statsStoreProvider.overrideWithValue(FakeStatsStore()),
+        settingsStoreProvider.overrideWithValue(FakeSettingsStore()),
+      ],
       child: MaterialApp(
         theme: gebetaTheme(),
         routes: {
