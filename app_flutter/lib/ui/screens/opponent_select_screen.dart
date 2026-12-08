@@ -78,7 +78,7 @@ class _OpponentSelectScreenState extends ConsumerState<OpponentSelectScreen> {
   /// Back button, title, and the "who goes first" choice.
   Widget _header(BuildContext context) {
     return SizedBox(
-      height: 64,
+      height: 72,
       child: Row(
         children: [
           IconButton(
@@ -103,7 +103,9 @@ class _OpponentSelectScreenState extends ConsumerState<OpponentSelectScreen> {
               const SizedBox(height: 4),
               SegmentedButton<FirstMove>(
                 showSelectedIcon: false,
-                style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                style: const ButtonStyle(
+                  visualDensity: VisualDensity(horizontal: -2),
+                ),
                 segments: const [
                   ButtonSegment(
                       value: FirstMove.alternate, label: Text('Take turns')),

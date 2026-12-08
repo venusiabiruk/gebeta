@@ -136,7 +136,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           const Spacer(),
           SegmentedButton<AnimationSpeed>(
             showSelectedIcon: false,
-            style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                        style: const ButtonStyle(
+              visualDensity: VisualDensity(horizontal: -2),
+            ),
             segments: const [
               ButtonSegment<AnimationSpeed>(
                 value: AnimationSpeed.slow,
