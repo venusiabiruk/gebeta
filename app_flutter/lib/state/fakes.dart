@@ -55,6 +55,7 @@ class FakeSettingsStore implements SettingsStore {
 /// In-memory statistics store for tests.
 class FakeStatsStore implements StatsStore {
   final Map<Level, Map<Outcome, int>> _counts = {};
+  final Map<Outcome, int> _twoPlayer = {};
   int? _lastFirstPlayer;
 
   @override
@@ -64,6 +65,7 @@ class FakeStatsStore implements StatsStore {
         for (final entry in _counts.entries)
           entry.key: Map<Outcome, int>.from(entry.value),
       },
+      twoPlayer: Map<Outcome, int>.from(_twoPlayer),
     );
   }
 
@@ -82,8 +84,14 @@ class FakeStatsStore implements StatsStore {
   }
 
   @override
+  Future<void> recordTwoPlayer(Outcome outcome) async {
+    _twoPlayer[outcome] = (_twoPlayer[outcome] ?? 0) + 1;
+  }
+
+  @override
   Future<void> reset() async {
     _counts.clear();
+    _twoPlayer.clear();
   }
 }
 

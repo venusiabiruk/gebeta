@@ -209,15 +209,21 @@ class GameController extends Notifier<GameUiState> {
   Future<void> _recordResult(int result) async {
     final config = state.config;
     final level = config?.level;
-    if (config != null && config.mode == GameMode.vsAi && level != null) {
-      Outcome outcome;
-      if (result == draw) {
-        outcome = Outcome.draw;
-      } else if (result == _human) {
-        outcome = Outcome.win;
-      } else {
-        outcome = Outcome.loss;
-      }
+    // In a two-player game the result is counted for Player 1, who is player 0
+    // and so has the same number as _human.
+    Outcome outcome;
+    if (result == draw) {
+      outcome = Outcome.draw;
+    } else if (result == _human) {
+      outcome = Outcome.win;
+    } else {
+      outcome = Outcome.loss;
+    }
+    if (config?.mode == GameMode.twoPlayers) {
+      await _safely(
+        () => ref.read(statsStoreProvider).recordTwoPlayer(outcome),
+      );
+    } else if (level != null) {
       await _safely(() => ref.read(statsStoreProvider).record(level, outcome));
     }
     await _safely(() => ref.read(savedGameStoreProvider).clear());
