@@ -24,6 +24,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/model/
+    - assets/audio/
   fonts:
     - family: Baloo2
       fonts:

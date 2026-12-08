@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../engine/engine.dart';
 import '../../services/settings_store.dart';
+import '../../services/sound_service.dart';
 import '../../state/game_ui_state.dart';
 import '../../state/providers.dart';
 import '../../state/settings_state.dart';
@@ -185,7 +186,10 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     return BoardView(
       state: ui.game,
       inputEnabled: ui.phase == Phase.awaitingInput && !ui.paused && humanTurn,
-      onHoleTap: controller.onHoleTapped,
+      onHoleTap: (hole) {
+        ref.read(soundServiceProvider).play(SoundEffect.tap);
+        controller.onHoleTapped(hole);
+      },
       events: ui.pendingEvents,
       expectedAfter: ui.pendingAfter,
       onEventsDone: controller.onEventsDone,
