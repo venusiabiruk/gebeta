@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../engine/engine.dart';
+import '../../services/sound_service.dart';
 import '../../state/game_ui_state.dart';
 import '../../state/providers.dart';
 import 'palette.dart';
@@ -24,10 +25,34 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
   // screen is still sliding away, and the screen must not change with it.
   late final GameUiState _ui;
 
+  // Kept in a field because ref cannot be used in dispose.
+  late final SoundService _sound;
+
   @override
   void initState() {
     super.initState();
     _ui = ref.read(gameControllerProvider);
+    _sound = ref.read(soundServiceProvider);
+    _playResultSound();
+  }
+
+  @override
+  void dispose() {
+    _sound.holdMusic(false);
+    super.dispose();
+  }
+
+  /// No music on this screen, only the win, lose or draw sound.
+  void _playResultSound() {
+    final result = _ui.result;
+    if (result == null) return;
+    final lost = _ui.config?.mode == GameMode.vsAi && result != _ui.humanPlayer;
+    _sound.holdMusic(true);
+    if (result == draw) {
+      _sound.play(SoundEffect.draw);
+    } else {
+      _sound.play(lost ? SoundEffect.lose : SoundEffect.win);
+    }
   }
 
   void _playAgain() {
