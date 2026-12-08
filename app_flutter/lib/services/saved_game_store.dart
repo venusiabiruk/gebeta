@@ -75,20 +75,34 @@ class SharedPreferencesSavedGameStore implements SavedGameStore {
     );
   }
 
+  /// Returns null when there is no saved game. Data that cannot be read is
+  /// also removed, so that Home does not meet it again.
   @override
   Future<GameSnapshot?> load() async {
     final preferences = await _preferences;
-    final raw = preferences.getString(_savedGameKey);
-
-    if (raw == null) return null;
+    if (!preferences.containsKey(_savedGameKey)) return null;
 
     try {
-      return GameSnapshot.fromJson(
+      final raw = preferences.getString(_savedGameKey)!;
+      final snapshot = GameSnapshot.fromJson(
         jsonDecode(raw) as Map<String, dynamic>,
       );
+      if (!_isPlayable(snapshot)) {
+        throw const FormatException('Not a possible position');
+      }
+      return snapshot;
     } catch (_) {
+      await preferences.remove(_savedGameKey);
       return null;
     }
+  }
+
+  // GameState only checks these with asserts, which are off in a release app.
+  static bool _isPlayable(GameSnapshot snapshot) {
+    final state = snapshot.state;
+    return state.holes.length == 12 &&
+        state.pits.length == 2 &&
+        (state.player == 0 || state.player == 1);
   }
 
   @override
