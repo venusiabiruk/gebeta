@@ -236,13 +236,13 @@ class GameController extends Notifier<GameUiState> {
       }
     }
   }
-    /// A late AI answer is ignored, like after abandonGame.
+  /// Back to idle, but the saved game is kept so Home can offer Resume.
+  /// A late AI answer is ignored, like after abandonGame.
   void leaveGame() {
-    _gameId++; // any AI answer still on its way is now ignored
+    _gameId++;
     _heldAiMove = null;
     state = GameUiState.initial();
   }
-
   /// Back to idle and the saved game is deleted.
   void abandonGame() {
     _gameId++; // any AI answer still on its way is now ignored

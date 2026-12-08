@@ -464,6 +464,7 @@ void main() {
       expect(saved.saved.length, 2);
     });
   });
+
     group('leaving', () {
     test('leaveGame goes idle but keeps the saved game', () async {
       final saved = RecordingSavedGameStore();
