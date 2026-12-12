@@ -3,12 +3,13 @@
 Usage (from the repo root):  python engine_python/run_ai_tests.py
 Exit code 0 means every check passed. CI runs this on every push.
 
-Today it checks the baseline players and the minimax search (A1-01). The minimax
-cases of tests/minimax_cases.json (A1-02) and the model parity cases (A3) are
-added to this file as they arrive.
+It checks the baseline players and the minimax search (A1-01), the minimax cases
+of tests/minimax_cases.json and the pruned search against a plain minimax (A1-02).
+The model parity cases (A3) are added to this file as they arrive.
 
 Every check names what it is checking, and a failure says which value differs.
 """
+import json
 import os
 import random
 import sys
@@ -214,8 +215,9 @@ def check_players_play_whole_games():
 
 def check_search_sizes():
     """The average number of search steps per move, in real games, is close to the
-    sizes in the guide (section 6): about 80 at depth 4 and 380 at depth 6."""
-    for depth, games, low, high in ((4, 12, 40, 160), (6, 6, 200, 700)):
+    sizes in the guide (section 6): about 80, 380, 1500 and 5000 at depths 4, 6, 8 and 10."""
+    for depth, games, low, high in ((4, 12, 40, 160), (6, 6, 200, 700),
+                                   (8, 6, 700, 2600), (10, 3, 2500, 10000)):
         steps = moves = 0
         for g in range(games):
             rng = random.Random(100 + g)
@@ -234,6 +236,79 @@ def check_search_sizes():
               f"depth {depth}: {average:.0f} steps per move, expected between {low} and {high}")
 
 
+MINIMAX_CASES = os.path.join(os.path.dirname(HERE), "tests", "minimax_cases.json")
+KNOWN_VERSION = 1
+
+
+def state_of(case):
+    return GameState(tuple(case["holes"]), tuple(case["pits"]), case["player"], case["turns"])
+
+
+def load_minimax_cases(path=MINIMAX_CASES):
+    """The cases of a minimax file. Refuses a version this runner does not know."""
+    with open(path) as f:
+        data = json.load(f)
+    version = data.get("version")
+    if version != KNOWN_VERSION:
+        raise AssertionError(f"{os.path.basename(path)} version {version} is not "
+                             f"{KNOWN_VERSION}; update the runner")
+    return data["cases"]
+
+
+def run_minimax_cases(cases):
+    """Failures as (case name, field, expected, got). Empty when all pass."""
+    failures = []
+    for case in cases:
+        state = state_of(case)
+        depth = case["depth"]
+        got = {"value": P.minimax_value(state, depth),
+               "best_moves": P.minimax_best_moves(state, depth) if legal_moves(state) else []}
+        for field in ("value", "best_moves"):
+            if got[field] != case[field]:
+                failures.append((case["name"], field, case[field], got[field]))
+    return failures
+
+
+def check_minimax_cases():
+    """Every case of tests/minimax_cases.json: value and best moves (A1-02)."""
+    cases = load_minimax_cases()
+    check(len(cases) >= 50, f"only {len(cases)} cases")
+    failures = run_minimax_cases(cases)
+    check(not failures, "; ".join(f"{n}: {f} expected {e!r}, got {g!r}"
+                                  for n, f, e, g in failures[:5])
+          + (f" ... {len(failures)} cases differ" if failures else ""))
+
+
+def check_minimax_case_runner_reports_mistakes():
+    """The runner refuses an unknown version and names the case and field of a
+    wrong answer, so a failing case can be found."""
+    import tempfile
+    cases = load_minimax_cases()
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "bad_version.json")
+        with open(path, "w") as f:
+            json.dump({"version": 999, "cases": cases}, f)
+        try:
+            load_minimax_cases(path)
+        except AssertionError as error:
+            check("version 999" in str(error), f"unclear message: {error}")
+        else:
+            raise AssertionError("an unknown version was accepted")
+    wrong = [dict(cases[0], value=cases[0]["value"] + 1)]
+    failures = run_minimax_cases(wrong)
+    same("reported failure", failures, [(cases[0]["name"], "value", cases[0]["value"] + 1,
+                                         cases[0]["value"])])
+
+
+def check_search_agrees_with_plain_minimax():
+    """200 random positions, depths 1-4: the pruned search equals a plain minimax
+    with no pruning (ai/check_minimax.py, run here as a program)."""
+    import subprocess
+    script = os.path.join(HERE, "ai", "check_minimax.py")
+    result = subprocess.run([sys.executable, script], capture_output=True, text=True)
+    check(result.returncode == 0, (result.stdout + result.stderr).strip()[:600])
+
+
 CHECKS = [
     check_random_player,
     check_greedy_player,
@@ -248,6 +323,9 @@ CHECKS = [
     check_depth_must_be_positive,
     check_players_play_whole_games,
     check_search_sizes,
+    check_minimax_cases,
+    check_minimax_case_runner_reports_mistakes,
+    check_search_agrees_with_plain_minimax,
 ]
 
 
