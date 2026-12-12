@@ -12,3 +12,4 @@
 2026-11-20 - UI additions agreed (S-05): BoardView speed/theme/skip, GameController setPaused/restartGame, screens splash/opponent select/pause/how to play, landscape only, bundled fonts, haptics via HapticFeedback.
 2026-11-20 - Out of scope for v1: other languages and language picker, hints, undo, pass-the-phone screen.
 2026-11-20 - Rules Spec items all marked Frozen (docs/rules_spec.md, I-03).
+2026-12-12 - Level marks (S-08, python3 engine_python/ai/evaluate.py --levels, 400 games each, levels as configFor): Novice greedy~50 beats random 77.9% (need 70, ok); Amateur minimax:4~10 beats Novice 96.5% (need 90, ok); Master minimax:8 beats Amateur 89.2% (need 90, short; 90.2% with seed 1000). Speed on a cheap phone: not measured yet (A1-05).
