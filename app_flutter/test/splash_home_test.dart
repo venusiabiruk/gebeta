@@ -44,6 +44,9 @@ Future<ProviderContainer> openHome(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        // The real AI service reads manifest.json from the asset bundle, which
+        // does not finish under the test clock, so the splash would never end.
+        aiServiceProvider.overrideWithValue(SpyAi()),
         statsStoreProvider.overrideWithValue(FakeStatsStore()),
         savedGameStoreProvider.overrideWithValue(
           savedStore ?? FakeSavedGameStore(),

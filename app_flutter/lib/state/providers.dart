@@ -16,7 +16,7 @@ final randomProvider = Provider<Random>((ref) => Random());
 
 /// AI service used by the game.
 final aiServiceProvider = Provider<AiService>(
-  (ref) => FakeAiService(),
+  (ref) => LocalAiService(),
 );
 
 /// Persistent game statistics.
