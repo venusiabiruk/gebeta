@@ -108,6 +108,16 @@ void paintHole(
   }
 
   if (tappable) {
+    // A soft glow behind the ring, a little stronger at the top of the pulse.
+    canvas.drawCircle(
+      center,
+      radius * 1.12,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = radius * 0.18
+        ..color = palette.ring.withValues(alpha: 0.35 + 0.2 * pulse)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, radius * 0.1),
+    );
     paintRing(
       canvas,
       center,
@@ -163,6 +173,21 @@ void paintPebble(
       height: shortRadius * 0.45,
     ),
     Paint()..color = const Color(0x55FFFFFF),
+  );
+  // The seam along the seed.
+  canvas.drawArc(
+    Rect.fromCenter(
+      center: Offset(0, -shortRadius * 0.35),
+      width: radiusPx * 1.7,
+      height: shortRadius,
+    ),
+    math.pi * 0.12,
+    math.pi * 0.76,
+    false,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(0.8, radiusPx * 0.07)
+      ..color = palette.pebbleEdge.withValues(alpha: 0.30),
   );
   canvas.restore();
 }
@@ -221,6 +246,7 @@ void paintPill(
       text: text,
       style: TextStyle(
         color: palette.pillText,
+        fontFamily: 'Baloo2',
         fontSize: height * 0.62,
         fontWeight: FontWeight.w700,
       ),
@@ -228,12 +254,18 @@ void paintPill(
     textDirection: TextDirection.ltr,
   )..layout();
   final width = math.max(height * 1.6, label.width + height * 0.8);
+  final pill = RRect.fromRectAndRadius(
+    Rect.fromCenter(center: center, width: width, height: height),
+    Radius.circular(height / 2),
+  );
+  final rimWidth = math.max(1.0, height * 0.06);
+  canvas.drawRRect(pill, Paint()..color = palette.pillFill);
   canvas.drawRRect(
-    RRect.fromRectAndRadius(
-      Rect.fromCenter(center: center, width: width, height: height),
-      Radius.circular(height / 2),
-    ),
-    Paint()..color = palette.pillFill,
+    pill.deflate(rimWidth / 2),
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = rimWidth
+      ..color = palette.ring.withValues(alpha: 0.25),
   );
   label.paint(canvas, center - Offset(label.width / 2, label.height / 2));
 }
@@ -278,21 +310,21 @@ void paintPit(
       ).createShader(rect),
   );
 
-  // The pebbles fill the slot as a heap: the unit disc of pebblesFor is
-  // stretched to the slot (a little inside its walls).
-  final halfWidth = rect.width / 2;
-  final halfHeight = rect.height / 2;
-  for (final pebble in pebblesFor(
-    count,
-    seed: seed,
-    maxVisible: 30,
-    radius: 0.2,
-  )) {
+  // The pebbles settle at the bottom in rows of three, as in the design.
+  // pebblesFor gives each one its tilt and shade.
+  final unit = rect.width / 2;
+  final pebbles = pebblesFor(count, seed: seed, maxVisible: 30);
+  for (var k = 0; k < pebbles.length; k++) {
+    final pebble = pebbles[k];
+    final column = k % 3 - 1; // -1, 0 or 1
+    final row = k ~/ 3;
     paintPebble(
       canvas,
-      rect.center +
-          Offset(pebble.x * halfWidth * 0.85, pebble.y * halfHeight * 0.92),
-      pebble.radius * halfWidth,
+      Offset(
+        rect.center.dx + column * unit * 0.56 + pebble.x * unit * 0.06,
+        rect.bottom - unit * (0.55 + row * 0.46) + pebble.y * unit * 0.06,
+      ),
+      unit * 0.3,
       pebble,
       palette,
     );

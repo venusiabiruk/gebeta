@@ -51,20 +51,20 @@ class BoardPalette {
 
   /// Dark wood, from the mockup and the team palette.
   static const BoardPalette darkWood = BoardPalette(
-    boardTop: Color(0xFFA9622F),
-    boardBottom: Color(0xFF8A4A26),
-    rim: Color(0xFF6E371B),
-    holeFill: Color(0xFF5B2D14),
-    holeShade: Color(0xFF3F1E0C),
-    pitFill: Color(0xFF4A2310),
-    pillFill: Color(0xFF3A1B0A),
-    pillText: Color(0xFFFFF3DC),
-    ring: Color(0xFFFFC857),
+    boardTop: Color(0xFF9A6A3E),
+    boardBottom: Color(0xFF754828),
+    rim: Color(0xFFD4AC74),
+    holeFill: Color(0xFF452619),
+    holeShade: Color(0xFF1F0F09),
+    pitFill: Color(0xFF3A2014),
+    pillFill: Color(0xFF3A2214),
+    pillText: Color(0xFFFFEDBB),
+    ring: Color(0xFFF5D58C),
     pebbles: [
-      Color(0xFFE2CFA3), // sand
-      Color(0xFFA9B6C4), // blue-grey
-      Color(0xFFA07F66), // brown
-      Color(0xFFC9A98A), // tan
+      Color(0xFFE8D8B0), // cream
+      Color(0xFFBDB9B2), // grey
+      Color(0xFFB0683F), // reddish brown
+      Color(0xFFBE925C), // tan
     ],
     pebbleEdge: Color(0xFF2B1406),
   );

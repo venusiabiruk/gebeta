@@ -27,6 +27,10 @@ class GameController extends Notifier<GameUiState> {
   // An AI move that arrived while the game was paused. It is played on resume.
   int? _heldAiMove;
 
+  // TEMPORARY (two-player check): the holes played in this game.
+  final List<int> _moves = [];
+  int? _movesFirst; // null for a resumed game, whose record is incomplete
+
   @override
   GameUiState build() => GameUiState.initial();
 
@@ -58,6 +62,9 @@ class GameController extends Notifier<GameUiState> {
     await _safely(() => ref.read(statsStoreProvider).setLastFirstPlayer(first));
     await _safely(() => ref.read(savedGameStoreProvider).clear());
     if (id != _gameId) return;
+
+    _moves.clear();
+    _movesFirst = first;
 
     state = GameUiState(
       game: newGame(firstPlayer: first),
@@ -93,6 +100,7 @@ class GameController extends Notifier<GameUiState> {
     _gameId++;
     final id = _gameId;
     _heldAiMove = null;
+    _movesFirst = null;
     _nextFirstPlayer = snapshot.nextFirstPlayer;
     _startingPlayer = 1 - snapshot.nextFirstPlayer;
 
@@ -123,6 +131,8 @@ class GameController extends Notifier<GameUiState> {
   /// and save the position after the move right away.
   void _play(int hole) {
     final result = applyMove(state.game, hole);
+    _moves.add(hole);
+    debugPrint('GEBETA move ${_moves.length}: hole $hole');
     state = state.copyWith(
       pendingEvents: result.events,
       pendingAfter: result.state,
@@ -204,6 +214,11 @@ class GameController extends Notifier<GameUiState> {
       finalPits: finalPits(position),
     );
     unawaited(_recordResult(result));
+    if (_movesFirst != null) {
+      final pits = finalPits(position);
+      debugPrint('GEBETA first=$_movesFirst moves=${_moves.join(',')} '
+          'pits=${pits[0]},${pits[1]} winner=$result');
+    }
   }
 
   Future<void> _recordResult(int result) async {
