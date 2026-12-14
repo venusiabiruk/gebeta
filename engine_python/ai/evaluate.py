@@ -18,8 +18,9 @@ Player specs:
     greedy~P           greedy, but with P percent random moves
     minimax:D          minimax search D turns ahead
     minimax:D~P        minimax with P percent random moves
-    model:PATH         the network in a weights file (section 6, "gebeta-mlp");
-                       plays the legal move with the highest policy score
+    model:PATH         the network in a .pt file or a weights file (section 6,
+                       "gebeta-mlp"); plays the legal move with the highest
+                       policy score
 
 Printed for A: the score, its 95% Wilson range, the score as first and as second
 player, and the average margin (A's pit minus B's pit at the end).
@@ -48,9 +49,10 @@ from multiprocessing import Pool
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, HERE)
 
 from gebeta import players as P  # noqa: E402
-from gebeta.engine import (apply_move, decode_move, encode, final_pits,  # noqa: E402
+from gebeta.engine import (apply_move, final_pits,  # noqa: E402
                            is_game_over, legal_moves, new_game)
 
 DEFAULT_GAMES = 400
@@ -82,49 +84,11 @@ LEVEL_MARKS = [
 
 # ------------------------------------------------------------------- players
 
-def load_model(path):
-    """Weights file -> list of (name, input name, weights, bias, activation)."""
-    import numpy as np
-    with open(path) as f:
-        data = json.load(f)
-    if data.get("format") != "gebeta-mlp" or data.get("version") != 1:
-        raise ValueError(f"{path}: not a gebeta-mlp version 1 file "
-                         f"(format {data.get('format')!r}, version {data.get('version')!r})")
-    layers = [(layer["name"], layer.get("input"), np.array(layer["weights"], dtype=np.float64),
-               np.array(layer["bias"], dtype=np.float64), layer["activation"])
-              for layer in data["layers"]]
-    return data["input_scale"], layers
-
-
-def model_player(path):
-    """Plays the legal move with the highest policy score (ties: the lowest hole)."""
-    import numpy as np
-    scale, layers = load_model(path)
-
-    def play(state, rng):
-        x = np.array(encode(state), dtype=np.float64) / scale
-        values = {}
-        for name, source, weights, bias, activation in layers:
-            if source is not None:  # a layer that names its input; else the previous one
-                x = values[source]
-            y = weights @ x + bias
-            if activation == "relu":
-                y = np.maximum(y, 0.0)
-            elif activation == "tanh":
-                y = np.tanh(y)
-            values[name] = y
-            x = y
-        logits = values["policy"]
-        moves = legal_moves(state)
-        return max(moves, key=lambda hole: (logits[hole - decode_move(state, 0)], -hole))
-
-    return play
-
-
 def parse_spec(spec):
     """A player spec -> a function (state, rng) -> hole. Raises ValueError."""
     spec = LEVELS.get(spec, spec)
     if spec.startswith("model:"):
+        from model_player import model_player  # needs numpy (and torch for .pt)
         return model_player(spec[len("model:"):])
     base, _, percent = spec.partition("~")
     if percent:
