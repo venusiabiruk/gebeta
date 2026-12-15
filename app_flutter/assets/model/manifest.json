@@ -1,1 +1,1 @@
-{"useNetworkForMaster":false,"source":"random","seed":1,"gates":{"sanity_random":null,"sanity_greedy":null,"amateur":null,"master":null}}
+{"useNetworkForMaster":false,"source":"checkpoint:best.pt","seed":null,"gates":{"sanity_random":{"score":0.915,"as_first":0.9325,"games":400,"passed":false},"sanity_greedy":{"score":0.7312,"as_first":0.985,"games":400,"passed":false},"amateur":{"score":0.0,"as_first":0.0,"games":400,"passed":false},"master":{"score":0.0,"as_first":0.0,"games":400,"passed":false}}}
