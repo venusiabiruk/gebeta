@@ -3,6 +3,10 @@
 Two modes, run from the repo root:
     python engine_python/ai/export.py --random --seed 1
     python engine_python/ai/export.py --ckpt runs/stage1/best.pt
+
+Add --gates to play the four gates with the exported file (400 games each) and
+record the scores in manifest.json. useNetworkForMaster is true only if the
+Master gate passes; without --gates it is false.
 """
 import argparse
 import json
@@ -136,6 +140,29 @@ def build_manifest(source, seed=None):
     }
 
 
+def measure_gates(weights_path, games=None):
+    """Plays every gate of evaluate.py. Returns (manifest gates, master passed)."""
+    import os
+    import sys
+    from multiprocessing import Pool
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import evaluate  # needs numpy
+
+    games = games or evaluate.DEFAULT_GAMES
+    results, master_passed = {}, False
+    with Pool(os.cpu_count() or 1) as pool:
+        for name, (opponent, minimum, minimum_first) in evaluate.GATES.items():
+            result = evaluate.run_match("model:%s" % weights_path, opponent, games, pool)
+            lines, ok = evaluate.judge(result, minimum, minimum_first)
+            print("\n".join([name] + lines))
+            results[name] = {"score": round(result["score"], 4),
+                             "as_first": round(result["as_first"], 4),
+                             "games": games, "passed": bool(ok)}
+            if name == "master":
+                master_passed = bool(ok)
+    return results, master_passed
+
+
 def write_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
@@ -149,6 +176,8 @@ def main():
     parser.add_argument("--seed", type=int, default=1, help="seed for --random")
     parser.add_argument("--ckpt", type=Path, help="path to a PyTorch checkpoint (best.pt)")
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="weights file path")
+    parser.add_argument("--gates", action="store_true",
+                        help="play the gates and record them in manifest.json")
     args = parser.parse_args()
 
     if args.random == (args.ckpt is not None):
@@ -162,6 +191,8 @@ def main():
         manifest = build_manifest("checkpoint:" + args.ckpt.name)
 
     write_json(args.out, weights)
+    if args.gates:
+        manifest["gates"], manifest["useNetworkForMaster"] = measure_gates(args.out)
     write_json(args.out.parent / "manifest.json", manifest)
 
 
