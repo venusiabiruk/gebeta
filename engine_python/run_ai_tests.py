@@ -5,7 +5,8 @@ Exit code 0 means every check passed. CI runs this on every push.
 
 It checks the baseline players and the minimax search (A1-01), the minimax cases
 of tests/minimax_cases.json and the pruned search against a plain minimax (A1-02).
-The model parity cases (A3) are added to this file as they arrive.
+It also checks the model parity cases of tests/model_parity_cases.json (A3),
+which needs numpy.
 
 Every check names what it is checking, and a failure says which value differs.
 """
@@ -309,6 +310,28 @@ def check_search_agrees_with_plain_minimax():
     check(result.returncode == 0, (result.stdout + result.stderr).strip()[:600])
 
 
+def check_model_parity_cases():
+    """The reference still gives the numbers of tests/model_parity_cases.json on
+    the app's weights file, which is what the Dart network is held to (A3)."""
+    sys.path.insert(0, os.path.join(HERE, "ai"))
+    import infer_reference as ref
+
+    root = os.path.dirname(HERE)
+    with open(os.path.join(root, "tests", "model_parity_cases.json")) as f:
+        data = json.load(f)
+    same("parity file version", data["version"], KNOWN_VERSION)
+    check(len(data["cases"]) == 50, f"{len(data['cases'])} parity cases, expected 50")
+    model = ref.load(os.path.join(root, data["weights_file"]))
+    for case in data["cases"]:
+        logits, value = ref.forward(model, case["encoded"])
+        got = list(logits) + [value]
+        expected = case["logits"] + [case["value"]]
+        worst = max(abs(g - e) for g, e in zip(got, expected))
+        check(len(got) == len(expected) and worst <= data["tolerance"],
+              f"{case['name']}: differs by {worst}; run ai/make_parity_cases.py "
+              "again if the weights changed")
+
+
 CHECKS = [
     check_random_player,
     check_greedy_player,
@@ -326,6 +349,7 @@ CHECKS = [
     check_minimax_cases,
     check_minimax_case_runner_reports_mistakes,
     check_search_agrees_with_plain_minimax,
+    check_model_parity_cases,
 ]
 
 

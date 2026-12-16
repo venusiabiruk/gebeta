@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ai/ai_service.dart';
+import '../ai/network.dart';
 import '../services/saved_game_store.dart';
 import '../services/settings_store.dart';
 import '../services/sound_service.dart';
@@ -16,7 +17,7 @@ final randomProvider = Provider<Random>((ref) => Random());
 
 /// AI service used by the game.
 final aiServiceProvider = Provider<AiService>(
-  (ref) => LocalAiService(),
+  (ref) => LocalAiService(loadNetwork: loadNetworkAsset),
 );
 
 /// Persistent game statistics.
