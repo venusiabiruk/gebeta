@@ -13,3 +13,5 @@
 2026-11-20 - Out of scope for v1: other languages and language picker, hints, undo, pass-the-phone screen.
 2026-11-20 - Rules Spec items all marked Frozen (docs/rules_spec.md, I-03).
 2026-12-12 - Level marks (S-08, python3 engine_python/ai/evaluate.py --levels, 400 games each, levels as configFor): Novice greedy~50 beats random 77.9% (need 70, ok); Amateur minimax:4~10 beats Novice 96.5% (need 90, ok); Master minimax:8 beats Amateur 89.2% (need 90, short; 90.2% with seed 1000). Speed on a cheap phone: not measured yet (A1-05).
+
+2026-12-20 - Speed on a cheap phone (A1-05, Samsung Galaxy S7 Edge SM-G935K, Android 8.0, release build, 60 positions): depth 4 average 2.0 ms, median 1.0 ms, slowest 19.0 ms; depth 8 average 12.1 ms, median 5.8 ms, slowest 86.6 ms (1760 steps per move). Average is under the 50 ms target, the slowest single move is over it. Isolate: not added for v1 (the 600 ms think time hides it); revisit only if playtests show stutter.
