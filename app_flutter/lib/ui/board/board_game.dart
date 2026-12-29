@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flame/extensions.dart';
 import 'package:flame/game.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 
 import '../../engine/events.dart';
 import '../../engine/game_state.dart';
@@ -51,6 +52,12 @@ class BoardGame extends FlameGame {
   double _holeRadius = 0;
   bool _ready = false;
 
+  // Idle pause (NFR-10): when nothing animates the game loop is stopped, so the
+  // board costs no CPU. Any change to the board wakes it up again.
+  int _idleFrames = 0;
+  bool _idlePaused = false;
+  bool _inBackground = false;
+
   // The turn being played, if any.
   TurnPlayer? _player;
   void Function()? _onTurnDone;
@@ -86,13 +93,14 @@ class BoardGame extends FlameGame {
   set palette(BoardPalette value) {
     _palette = value;
     if (_ready) _applyState();
+    _wake();
   }
 
   /// Rotate the board by 180 degrees (two-player mode, player 1 to move).
-  bool get flip => _flip;
   set flip(bool value) {
     _flip = value;
     if (_ready) _applyLayout();
+    _wake();
   }
 
   /// The board is drawn over whatever is behind the game.
@@ -128,12 +136,55 @@ class BoardGame extends FlameGame {
     super.onGameResize(size);
     _boardSize = Size(size.x, size.y);
     if (_ready) _applyLayout();
+    _wake();
   }
 
   @override
   void update(double dt) {
     _advance(dt);
     super.update(dt);
+    _pauseWhenIdle();
+  }
+
+  /// True when nothing on the board moves: it is loaded, no turn is playing
+  /// and no hole pulses. The dashed landing ring is drawn still.
+  bool get isIdle => _ready && _player == null && _tappable.isEmpty;
+
+  /// True while the game loop is stopped because the board is idle (not
+  /// because the app is in the background).
+  bool get isIdlePaused => _idlePaused;
+
+  /// Stops the game loop once the board has been idle for two frames, so the
+  /// last change is drawn before it stops.
+  void _pauseWhenIdle() {
+    if (!isIdle) {
+      _idleFrames = 0;
+      return;
+    }
+    _idleFrames++;
+    if (_idleFrames >= 2 && !paused) {
+      pauseEngine();
+      _idlePaused = true;
+    }
+  }
+
+  /// Starts the game loop again after an idle pause. Called whenever the board
+  /// changes. It does nothing while the app is in the background.
+  void _wake() {
+    _idleFrames = 0;
+    if (_idlePaused && !_inBackground) {
+      _idlePaused = false;
+      resumeEngine();
+    }
+  }
+
+  @override
+  void lifecycleStateChange(AppLifecycleState state) {
+    super.lifecycleStateChange(state);
+    _inBackground = state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached;
+    if (!_inBackground) _wake();
   }
 
   /// Shows a position at rest: the seeds in the [holes] (12) and [pits] (2),
@@ -157,6 +208,7 @@ class BoardGame extends FlameGame {
       _hideEffects();
       _applyState();
     }
+    _wake();
   }
 
   /// Plays the [events] of one turn, starting from the position [from]
@@ -187,6 +239,7 @@ class BoardGame extends FlameGame {
           );
       return;
     }
+    _wake();
     _player = TurnPlayer(
       model: BoardModel.fromState(from),
       events: events,

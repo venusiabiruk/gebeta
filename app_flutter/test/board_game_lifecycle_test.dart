@@ -85,4 +85,60 @@ void main() {
     expect(game.isPlaying, false);
     expect(counts(game), example3AfterHoles);
   });
+
+  testWidgets('an idle board stops the game loop, so pumpAndSettle finishes',
+      (tester) async {
+    final game = BoardGame();
+    await pumpBoard(tester, game);
+    game.showPosition(holes: example3.holes, pits: [0, 0]);
+    await tester.pumpAndSettle();
+    expect(game.isIdle, true);
+    expect(game.isIdlePaused, true);
+  });
+
+  testWidgets('a board with a glowing hole keeps running', (tester) async {
+    final game = BoardGame();
+    await pumpBoard(tester, game);
+    game.showPosition(holes: example3.holes, pits: [0, 0], tappable: {3, 5});
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(game.isIdle, false);
+    expect(game.paused, false);
+  });
+
+  testWidgets('a new turn wakes an idle board and it goes idle again',
+      (tester) async {
+    final game = BoardGame();
+    await pumpBoard(tester, game);
+    game.showPosition(holes: example3.holes, pits: [0, 0]);
+    await tester.pumpAndSettle();
+    expect(game.isIdlePaused, true);
+
+    var done = 0;
+    game.playTurn(from: example3, events: example3Events, onDone: () => done++);
+    expect(game.isIdlePaused, false);
+    expect(game.paused, false);
+
+    await tester.pumpAndSettle(); // the real game loop plays the turn
+    expect(done, 1);
+    expect(counts(game), example3AfterHoles);
+    expect(game.isIdlePaused, true);
+  });
+
+  testWidgets('an idle board does not wake up while in the background',
+      (tester) async {
+    final game = BoardGame();
+    await pumpBoard(tester, game);
+    game.showPosition(holes: example3.holes, pits: [0, 0]);
+    await tester.pumpAndSettle();
+    expect(game.isIdlePaused, true);
+
+    game.lifecycleStateChange(AppLifecycleState.paused);
+    game.showPosition(holes: example3.holes, pits: [0, 0], tappable: {3});
+    expect(game.paused, true, reason: 'still stopped in the background');
+
+    game.lifecycleStateChange(AppLifecycleState.resumed);
+    expect(game.paused, false);
+  });
 }
