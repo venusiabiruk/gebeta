@@ -5,6 +5,7 @@ import 'package:gebeta/app.dart';
 import 'package:gebeta/ui/board/board_view.dart';
 import 'package:gebeta/state/fakes.dart';
 import 'package:gebeta/state/providers.dart';
+import 'settle.dart';
 void main() {
   testWidgets('splash opens home, and home reaches the other screens',
       (tester) async {
@@ -31,41 +32,41 @@ void main() {
     expect(find.text('Gebeta'), findsOneWidget); // splash
 
     await tester.pump(const Duration(milliseconds: 2000));
-    await tester.pumpAndSettle();
+    await tester.settle();
     expect(find.text('Play vs Computer'), findsOneWidget); // home
 
     // How to play
     await tester.tap(find.text('How to Play'));
-    await tester.pumpAndSettle();
+    await tester.settle();
     expect(find.text('Lesson 1 of 5'), findsOneWidget);
     await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
+    await tester.settle();
     expect(find.text('Lesson 2 of 5'), findsOneWidget);
     expect(find.text('Sowing'), findsOneWidget);
     await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
+    await tester.settle();
 
     // Settings
     await tester.tap(find.byTooltip('Settings'));
-    await tester.pumpAndSettle();
+    await tester.settle();
     expect(find.text('Sound effects'), findsOneWidget);
     await tester.tap(find.byTooltip('Back'));
-    await tester.pumpAndSettle();
+    await tester.settle();
 
     // Opponent select, then the game screen and its pause overlay
     await tester.tap(find.text('Play vs Computer'));
-    await tester.pumpAndSettle();
+    await tester.settle();
     expect(find.text('Choose your opponent'), findsOneWidget);
     await tester.tap(find.text('Play Now'));
-    await tester.pumpAndSettle();
+    await tester.settle();
     expect(find.byType(BoardView), findsOneWidget);
     expect(find.text('Slow'), findsOneWidget);
     expect(find.text('Skip animation'), findsOneWidget);
     await tester.tap(find.byTooltip('Pause'));
-    await tester.pumpAndSettle();
+    await tester.settle();
     expect(find.text('Paused'), findsWidgets);
     await tester.tap(find.text('Resume'));
-    await tester.pumpAndSettle();
+    await tester.settle();
     expect(find.text('Paused'), findsNothing);
     await tester.pump(const Duration(seconds: 3));
   });

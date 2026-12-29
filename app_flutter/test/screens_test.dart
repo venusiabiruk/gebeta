@@ -18,6 +18,7 @@ import 'package:gebeta/ui/screens/result_screen.dart';
 import 'package:gebeta/ui/screens/routes.dart';
 import 'package:gebeta/ui/screens/settings_screen.dart';
 import 'package:gebeta/ui/screens/splash_screen.dart';
+import 'settle.dart';
 
 /// A pretend controller. It only writes down what the screen asked for.
 class SpyController extends GameController {
@@ -114,7 +115,7 @@ Future<SpyController> openScreen(
 /// Everything that can be tapped must be at least 48 x 48.
 Future<void> expectBigTapTargets(WidgetTester tester) async {
   final semantics = tester.ensureSemantics();
-  await tester.pumpAndSettle();
+  await tester.settle();
   await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
   semantics.dispose();
 }
@@ -125,7 +126,7 @@ void main() {
     expect(find.text('Gebeta'), findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 1600));
-    await tester.pumpAndSettle();
+    await tester.settle();
 
     expect(find.text('HOME'), findsOneWidget);
   });
@@ -135,7 +136,7 @@ void main() {
     await expectBigTapTargets(tester);
 
     await tester.tap(find.text('Play with a Friend'));
-    await tester.pumpAndSettle();
+    await tester.settle();
 
     expect(spy.startedWith?.mode, GameMode.twoPlayers);
     expect(find.text('GAME'), findsOneWidget);
@@ -146,7 +147,7 @@ void main() {
     await expectBigTapTargets(tester);
 
     await tester.tap(find.text('Play Now'));
-    await tester.pumpAndSettle();
+    await tester.settle();
 
     expect(spy.startedWith?.mode, GameMode.vsAi);
     expect(spy.startedWith?.level, Level.amateur);
@@ -157,7 +158,7 @@ void main() {
     await expectBigTapTargets(tester);
 
     await tester.tap(find.byTooltip('Pause'));
-    await tester.pumpAndSettle();
+    await tester.settle();
 
     expect(spy.calls, ['setPaused true']);
   });
@@ -165,11 +166,11 @@ void main() {
   testWidgets('Pause menu: Restart restarts the game', (tester) async {
     final spy = await openScreen(tester, const GameScreen(), state: playing());
     await tester.tap(find.byTooltip('Pause'));
-    await tester.pumpAndSettle();
+    await tester.settle();
     await expectBigTapTargets(tester);
 
     await tester.tap(find.text('Restart'));
-    await tester.pumpAndSettle();
+    await tester.settle();
 
     expect(spy.calls, ['setPaused true', 'restartGame', 'setPaused false']);
   });
@@ -179,7 +180,7 @@ void main() {
     await expectBigTapTargets(tester);
 
     await tester.tap(find.text('Play Again'));
-    await tester.pumpAndSettle();
+    await tester.settle();
 
     expect(spy.startedWith?.level, Level.novice);
     expect(find.text('GAME'), findsOneWidget);
@@ -190,7 +191,7 @@ void main() {
     await expectBigTapTargets(tester);
 
     await tester.tap(find.text('Next'));
-    await tester.pumpAndSettle();
+    await tester.settle();
 
     expect(find.text('Lesson 2 of 5'), findsOneWidget);
   });
@@ -201,7 +202,7 @@ void main() {
     await expectBigTapTargets(tester);
 
     await tester.tap(find.text('Music'));
-    await tester.pumpAndSettle();
+    await tester.settle();
 
     expect(await store.musicEnabled(), true);
   });
