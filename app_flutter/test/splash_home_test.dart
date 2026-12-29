@@ -11,6 +11,7 @@ import 'package:gebeta/services/saved_game_store.dart';
 import 'package:gebeta/state/fakes.dart';
 import 'package:gebeta/state/game_ui_state.dart';
 import 'package:gebeta/state/providers.dart';
+import 'settle.dart';
 
 /// An AI that only remembers that init was called.
 class SpyAi implements AiService {
@@ -58,7 +59,7 @@ Future<ProviderContainer> openHome(
   );
 
   await tester.pump(const Duration(milliseconds: 1600));
-  await tester.pumpAndSettle();
+  await tester.settle();
 
   return ProviderScope.containerOf(
     tester.element(find.byType(MaterialApp)),
@@ -96,7 +97,7 @@ void main() {
     expect(ai.initCalled, true);
 
     await tester.pump(const Duration(milliseconds: 1600));
-    await tester.pumpAndSettle();
+    await tester.settle();
 
     expect(find.text('Play vs Computer'), findsOneWidget);
   });
@@ -139,7 +140,7 @@ void main() {
     expect(find.text('Resume'), findsOneWidget);
 
     await tester.tap(find.text('Resume'));
-    await tester.pumpAndSettle();
+    await tester.settle();
 
     final state = container.read(gameControllerProvider);
 
@@ -152,7 +153,7 @@ void main() {
     final container = await openHome(tester);
 
     await tester.tap(find.text('Play with a Friend'));
-    await tester.pumpAndSettle();
+    await tester.settle();
 
     final state = container.read(gameControllerProvider);
 
@@ -164,7 +165,7 @@ void main() {
     await openHome(tester);
 
     await tester.tap(find.text('Play vs Computer'));
-    await tester.pumpAndSettle();
+    await tester.settle();
 
     expect(find.text('Choose your opponent'), findsOneWidget);
   });

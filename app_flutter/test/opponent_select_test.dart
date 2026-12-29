@@ -9,6 +9,7 @@ import 'package:gebeta/engine/game_state.dart';
 import 'package:gebeta/state/fakes.dart';
 import 'package:gebeta/state/game_ui_state.dart';
 import 'package:gebeta/state/providers.dart';
+import 'settle.dart';
 
 /// Test AI that returns a legal move immediately.
 ///
@@ -61,12 +62,12 @@ Future<ProviderContainer> openOpponentScreen(WidgetTester tester) async {
 
   // Wait for the splash screen to finish.
   await tester.pump(const Duration(milliseconds: 1800));
-  await tester.pumpAndSettle();
+  await tester.settle();
    // Temporary debugging output.
 
   // Navigate to opponent selection.
   await tester.tap(find.text('Play vs Computer'));
-  await tester.pumpAndSettle();
+  await tester.settle();
 
   expect(find.text('Choose your opponent'), findsOneWidget);
 
@@ -80,7 +81,7 @@ void main() {
     final container = await openOpponentScreen(tester);
 
     await tester.tap(find.text('Play Now'));
-    await tester.pumpAndSettle();
+    await tester.settle();
 
     final config = container.read(gameControllerProvider).config;
 
@@ -100,7 +101,7 @@ void main() {
     await tester.pump();
 
     await tester.tap(find.text('Play Now'));
-    await tester.pumpAndSettle();
+    await tester.settle();
 
     final state = container.read(gameControllerProvider);
 
@@ -122,7 +123,7 @@ void main() {
     await tester.pump();
 
     await tester.tap(find.text('Play Now'));
-    await tester.pumpAndSettle();
+    await tester.settle();
 
     final config = container.read(gameControllerProvider).config;
 
