@@ -187,14 +187,7 @@ class _DemoBoardState extends State<DemoBoard> {
           border:
               circled ? Border.all(color: GebetaColors.gold, width: 3) : null,
         ),
-        child: Text(
-          '$count',
-          style: const TextStyle(
-            fontWeight: FontWeight.w800,
-            fontSize: 18,
-            color: GebetaColors.cream,
-          ),
-        ),
+        child: _seeds(count),
       ),
     );
   }
@@ -211,15 +204,46 @@ class _DemoBoardState extends State<DemoBoard> {
           color: const Color(0xFF3B1A09),
           borderRadius: BorderRadius.circular(22),
         ),
-        child: Text(
+        child: _seeds(count),
+      ),
+    );
+  }
+
+  /// The seeds in a hole or pit, with their number underneath.
+  Widget _seeds(int count) {
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        SizedBox(
+          width: 34,
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 1,
+            runSpacing: 1,
+            children: [
+              // Beyond this many, only the number goes on counting.
+              for (var i = 0; i < min(count, 12); i++)
+                Container(
+                  width: 7,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE8C58C),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        Text(
           '$count',
           style: const TextStyle(
             fontWeight: FontWeight.w800,
-            fontSize: 18,
+            fontSize: 13,
+            height: 1.1,
             color: GebetaColors.cream,
           ),
         ),
-      ),
+      ],
     );
   }
 
