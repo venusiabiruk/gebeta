@@ -1,20 +1,18 @@
+import 'dart:async';
+
+import 'package:flame/game.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import '../../services/settings_store.dart';
+
 import '../../engine/events.dart';
 import '../../engine/game_state.dart';
+import '../../engine/rules.dart';
+import '../../services/settings_store.dart';
+import 'board_game.dart';
+import 'board_palette.dart';
+import 'layout.dart';
 
-/// The Gebeta board (guide, section 8, "The board").
-///
-/// U1-01 is a stub: it has the exact constructor from the guide and draws a
-/// plain placeholder board from [state], but it does not animate yet. When
-/// [events] is given it "plays" them instantly: it calls [onEventStarted] for
-/// each event, then [onEventsDone] once, so the game controller (Person 2) can
-/// already work with it. The real animation comes in U1-04.
-///
-/// It is a StatefulWidget (the guide says StatelessWidget) because it must run
-/// code once when [events] arrives. The constructor, which is the contract,
-/// is unchanged.
-/// 
+/// Lets the Skip animation button reach into the board.
 class BoardViewController {
   VoidCallback? _skip;
 
@@ -22,6 +20,21 @@ class BoardViewController {
     _skip?.call();
   }
 }
+
+/// The Gebeta board (guide, section 8, "The board"; U1-05).
+///
+/// It draws the position [state] with the Flame board ([BoardGame]):
+///  * [events] non-null: the events of one turn are played once, starting from
+///    [state]; then [onEventsDone] is called. The parent then sets [state] to
+///    the after-state and [events] to null.
+///  * [events] null: [state] is shown at once, with no animation (a saved game
+///    that was loaded, for example).
+///  * Taps are ignored while events play, except that a tap on the board skips
+///    to the end of the turn.
+///  * When [inputEnabled], only the legal holes glow and react to a tap.
+///  * After the last event the board is compared with [expectedAfter]; when
+///    they differ an error is logged and the board snaps to [expectedAfter],
+///    so an animation bug can never mislead the player.
 class BoardView extends StatefulWidget {
   const BoardView({
     super.key,
@@ -38,7 +51,7 @@ class BoardView extends StatefulWidget {
     this.controller,
   });
 
-  /// The position drawn at rest, before any event.
+  /// The position drawn at rest, and the start of [events].
   final GameState state;
 
   /// false: taps are ignored and no hole is highlighted.
@@ -50,7 +63,7 @@ class BoardView extends StatefulWidget {
   /// The events of one turn to animate, starting from [state].
   final List<GameEvent>? events;
 
-  /// Debug check: the board must end in this position (used from U1-05).
+  /// The board must end in this position; if not, it snaps to it.
   final GameState? expectedAfter;
 
   /// Called once after the last event.
@@ -64,176 +77,181 @@ class BoardView extends StatefulWidget {
   final AnimationSpeed speed;
   final BoardTheme theme;
   final BoardViewController? controller;
+
   @override
   State<BoardView> createState() => _BoardViewState();
 }
 
 class _BoardViewState extends State<BoardView> {
+  late final BoardGame _game;
+
+  // The dashed ring on the hole where the last seed landed stays while the
+  // position it belongs to stays on screen.
+  int? _landing;
+  List<int>? _landingHoles;
+  bool _awaitRest = false;
+
   @override
   void initState() {
     super.initState();
-    _finishEventsSoon();
+    _game = BoardGame(palette: _palette(), flip: widget.flipForPlayerOne);
+    widget.controller?._skip = _game.skipTurn;
+    _sync(playNew: true);
   }
 
   @override
   void didUpdateWidget(BoardView oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // A new list of events arrived.
-    if (widget.events != null && !identical(widget.events, oldWidget.events)) {
-      _finishEventsSoon();
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller?._skip = null;
+      widget.controller?._skip = _game.skipTurn;
     }
+    _game
+      ..palette = _palette()
+      ..flip = widget.flipForPlayerOne;
+    _sync(playNew: !identical(widget.events, oldWidget.events));
   }
 
-  /// Stub for the animation: report every event, then report that we are done.
-  void _finishEventsSoon() {
-    final events = widget.events;
-    if (events == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      // Skip if this widget is gone or the parent has moved on.
-      if (!mounted || !identical(widget.events, events)) return;
-      for (final event in events) {
-        widget.onEventStarted?.call(event);
+  @override
+  void dispose() {
+    widget.controller?._skip = null;
+    super.dispose();
+  }
+
+  BoardPalette _palette() => widget.theme == BoardTheme.lightWood
+      ? BoardPalette.lightWood
+      : BoardPalette.darkWood;
+
+  double get _durationScale => switch (widget.speed) {
+        AnimationSpeed.slow => 1.6,
+        AnimationSpeed.normal => 1.0,
+        AnimationSpeed.fast => 0.6,
+      };
+
+  void _sync({required bool playNew}) {
+    if (widget.events != null) {
+      if (playNew) _play(widget.events!);
+      return; // a turn is playing: do not touch the board
+    }
+    _showRest();
+  }
+
+  void _showRest() {
+    final state = widget.state;
+    if (_awaitRest) {
+      _landingHoles = state.holes;
+      _awaitRest = false;
+    }
+    int? landing;
+    if (_landingHoles != null) {
+      if (listEquals(_landingHoles, state.holes)) {
+        landing = _landing;
+      } else {
+        _landingHoles = null;
       }
+    }
+    _game.showPosition(
+      holes: state.holes,
+      pits: state.pits,
+      tappable: _tappable(),
+      landing: landing,
+    );
+  }
+
+  /// Only the legal holes, and only when the player may move.
+  Set<int> _tappable() {
+    if (!widget.inputEnabled || widget.events != null) return <int>{};
+    return legalMoves(widget.state).toSet();
+  }
+
+  void _play(List<GameEvent> events) {
+    _landingHoles = null;
+    _game.playTurn(
+      from: widget.state,
+      events: events,
+      durationScale: _durationScale,
+      onEventStarted: widget.onEventStarted,
+      onDone: () => _finished(events),
+      onError: (error) {
+        debugPrint('BoardView: the animation failed: $error');
+        _snapToTruth();
+        _finished(events, checked: true);
+      },
+    );
+  }
+
+  /// Shows the true position (expectedAfter, or the start if unknown).
+  void _snapToTruth() {
+    final truth = widget.expectedAfter ?? widget.state;
+    _game.showPosition(holes: truth.holes, pits: truth.pits);
+  }
+
+  void _finished(List<GameEvent> events, {bool checked = false}) {
+    final expected = widget.expectedAfter;
+    if (!checked && expected != null) {
+      if (!listEquals(_game.holeCounts, expected.holes) ||
+          !listEquals(_game.pitCounts, expected.pits)) {
+        debugPrint(
+          'BoardView: the board ended in ${_game.holeCounts} / '
+          '${_game.pitCounts} but expected ${expected.holes} / '
+          '${expected.pits}. Snapping to the expected position.',
+        );
+        _game.showPosition(holes: expected.holes, pits: expected.pits);
+      }
+    }
+    _landing = _game.landing;
+    _awaitRest = true;
+    // Never call the parent while Flutter is building or the game is updating.
+    scheduleMicrotask(() {
+      if (!mounted || !identical(widget.events, events)) return;
       widget.onEventsDone?.call();
     });
   }
 
-  /// Holes the player may tap. Written out here, instead of calling
-  /// legalMoves, because the engine functions are still stubs.
-  Set<int> _tappableHoles() {
-    if (!widget.inputEnabled || widget.events != null) return <int>{};
-    final start = widget.state.player == 0 ? 0 : 6;
-    return {
-      for (var h = start; h < start + 6; h++)
-        if (widget.state.holes[h] > 0) h,
-    };
-  }
-
   @override
   Widget build(BuildContext context) {
-    // Guide, section 1: top row holes 11..6 with pit 1 on the left, bottom row
-    // holes 0..5 with pit 0 on the right. Flipping rotates all of it by 180
-    // degrees: the rows swap and each is reversed, and the pits swap sides.
-    final flip = widget.flipForPlayerOne;
-    final topRow = flip ? [5, 4, 3, 2, 1, 0] : [11, 10, 9, 8, 7, 6];
-    final bottomRow = flip ? [6, 7, 8, 9, 10, 11] : [0, 1, 2, 3, 4, 5];
-    final leftPit = flip ? 0 : 1;
-    final rightPit = flip ? 1 : 0;
-    final tappable = _tappableHoles();
-
-    // A fixed design size that is scaled to fit whatever space it is given.
+    final playing = widget.events != null;
+    final tappable = _tappable();
     return Center(
-      child: FittedBox(
-        fit: BoxFit.contain,
-        child: SizedBox(
-          width: 840,
-          height: 300,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: Colors.brown.shade700,
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: Row(
-              children: [
-                _pit(leftPit),
-                Expanded(
-                  child: Column(
-                    children: [
-                      Expanded(child: _row(topRow, tappable)),
-                      Expanded(child: _row(bottomRow, tappable)),
-                    ],
-                  ),
-                ),
-                _pit(rightPit),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _row(List<int> holes, Set<int> tappable) {
-    return Row(
-      children: [
-        for (final hole in holes)
-          Expanded(child: _hole(hole, tappable.contains(hole))),
-      ],
-    );
-  }
-
-  Widget _hole(int hole, bool canTap) {
-    return Padding(
-      padding: const EdgeInsets.all(6),
-      child: GestureDetector(
-        key: ValueKey('hole-$hole'),
-        onTap: canTap ? () => widget.onHoleTap(hole) : null,
-        child: AspectRatio(
-          aspectRatio: 1,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.brown.shade300,
-              border: Border.all(
-                color: canTap ? Colors.amber : Colors.transparent,
-                width: 5,
-              ),
-            ),
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
+      child: AspectRatio(
+        aspectRatio: designSize.width / 330,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final size = Size(constraints.maxWidth, constraints.maxHeight);
+            final radius = holeRadius(size);
+            return GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              // A tap while a turn plays skips to its end.
+              onTap: playing ? _game.skipTurn : null,
+              child: Stack(
                 children: [
-                  Text(
-                    '${widget.state.holes[hole]}',
-                    style: const TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                  Positioned.fill(child: GameWidget(game: _game)),
+                  for (final hole in tappable)
+                    Positioned(
+                      left: holeCenter(
+                            hole,
+                            size,
+                            flip: widget.flipForPlayerOne,
+                          ).dx -
+                          radius,
+                      top: holeCenter(
+                            hole,
+                            size,
+                            flip: widget.flipForPlayerOne,
+                          ).dy -
+                          radius,
+                      width: radius * 2,
+                      height: radius * 2,
+                      child: GestureDetector(
+                        key: ValueKey('hole-$hole'),
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => widget.onHoleTap(hole),
+                      ),
                     ),
-                  ),
-                  Text(
-                    '#$hole',
-                    style: const TextStyle(fontSize: 12, color: Colors.white70),
-                  ),
                 ],
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _pit(int player) {
-    return SizedBox(
-      width: 90,
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: DecoratedBox(
-          key: ValueKey('pit-$player'),
-          decoration: BoxDecoration(
-            color: Colors.brown.shade900,
-            borderRadius: BorderRadius.circular(40),
-          ),
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Pit $player',
-                  style: const TextStyle(fontSize: 12, color: Colors.white70),
-                ),
-                Text(
-                  '${widget.state.pits[player]}',
-                  style: const TextStyle(
-                    fontSize: 30,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
-            ),
-          ),
+            );
+          },
         ),
       ),
     );

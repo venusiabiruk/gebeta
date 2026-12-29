@@ -67,6 +67,11 @@ class BoardGame extends FlameGame {
   /// the dashed ring), or the one given to [showPosition].
   int? get landing => _landing;
 
+  /// The seeds in the 12 holes and in the 2 pits as the board holds them at
+  /// rest (after a turn ends, the final position).
+  List<int> get holeCounts => List.unmodifiable(_holeCounts);
+  List<int> get pitCounts => List.unmodifiable(_pitCounts);
+
   /// The 12 hole components, by hole number (empty until [isReady]).
   List<HoleComponent> get holeComponents => List.unmodifiable(_holes);
 
