@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:gebeta/engine/encoding.dart';
 import 'package:gebeta/engine/game_state.dart';
@@ -130,7 +131,9 @@ Future<Network> loadNetworkAsset({
   Future<String> Function(String path)? loadAsset,
 }) async {
   final load = loadAsset ?? ((path) => rootBundle.loadString(path));
-  return Network.fromJsonString(await load(Network.assetPath));
+  final text = await load(Network.assetPath);
+  // Parsed in another isolate, so the splash keeps animating.
+  return compute(Network.fromJsonString, text);
 }
 
 /// weights[o][i] is the weight from input i to output o.
