@@ -57,6 +57,16 @@ class BoardGame extends FlameGame {
   int _idleFrames = 0;
   bool _idlePaused = false;
   bool _inBackground = false;
+  bool _pulseGlow = true;
+
+  /// When false, a board that only waits for a tap stops its game loop like an
+  /// idle board, so the glow stays still. Widget tests turn it off so that
+  /// pumpAndSettle() can finish. The app keeps the default (true).
+  bool get pulseGlow => _pulseGlow;
+  set pulseGlow(bool value) {
+    _pulseGlow = value;
+    _wake();
+  }
 
   // The turn being played, if any.
   TurnPlayer? _player;
@@ -148,8 +158,8 @@ class BoardGame extends FlameGame {
 
   /// True when nothing on the board moves: it is loaded, no turn is playing
   /// and no hole pulses. The dashed landing ring is drawn still.
-  bool get isIdle => _ready && _player == null && _tappable.isEmpty;
-
+  bool get isIdle =>
+      _ready && _player == null && (_tappable.isEmpty || !_pulseGlow);
   /// True while the game loop is stopped because the board is idle (not
   /// because the app is in the background).
   bool get isIdlePaused => _idlePaused;

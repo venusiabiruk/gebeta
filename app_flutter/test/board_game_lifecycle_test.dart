@@ -141,4 +141,14 @@ void main() {
     game.lifecycleStateChange(AppLifecycleState.resumed);
     expect(game.paused, false);
   });
+
+    testWidgets(
+      'with pulseGlow off, a board waiting for a tap lets '
+      'pumpAndSettle finish', (tester) async {
+    final game = BoardGame()..pulseGlow = false;
+    await pumpBoard(tester, game);
+    game.showPosition(holes: example3.holes, pits: [0, 0], tappable: {3, 5});
+    await tester.pumpAndSettle();
+    expect(game.isIdlePaused, true);
+  });
 }
