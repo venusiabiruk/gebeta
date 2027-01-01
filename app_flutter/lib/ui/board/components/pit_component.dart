@@ -3,6 +3,7 @@ import 'package:flutter/painting.dart';
 
 import '../board_painter.dart';
 import '../board_palette.dart';
+import 'cached_picture.dart';
 
 /// One of the two capture pits: a tall slot holding up to 30 pebbles. The
 /// board (BoardGame) sets [count].
@@ -18,14 +19,15 @@ class PitComponent extends PositionComponent {
   /// Seeds in the pit.
   int count = 0;
 
+  final CachedPicture _picture = CachedPicture();
+
   @override
   void render(Canvas canvas) {
-    paintPit(
+    final rect = Rect.fromLTWH(0, 0, size.x, size.y);
+    _picture.paint(
       canvas,
-      Rect.fromLTWH(0, 0, size.x, size.y),
-      palette,
-      count: count,
-      seed: 100 + player,
+      (rect, palette, count),
+      (c) => paintPit(c, rect, palette, count: count, seed: 100 + player),
     );
   }
 }

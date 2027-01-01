@@ -5,6 +5,7 @@ import 'package:flutter/painting.dart';
 
 import '../board_painter.dart';
 import '../board_palette.dart';
+import 'cached_picture.dart';
 
 /// One of the 12 holes: the recess with its pebbles, its count pill, and the
 /// rings. The component is a square whose side is the hole's diameter; the pill
@@ -36,6 +37,10 @@ class HoleComponent extends PositionComponent {
   /// Seconds since the component started: the clock of the pulse.
   double _clock = 0;
 
+  // The parts that change only with the count, the size or the palette.
+  final CachedPicture _body = CachedPicture();
+  final CachedPicture _pill = CachedPicture();
+
   @override
   void update(double dt) {
     super.update(dt);
@@ -49,18 +54,25 @@ class HoleComponent extends PositionComponent {
     // 0 to 1 and back, once every 1.4 seconds.
     final pulse =
         tappable ? 0.5 + 0.5 * math.sin(_clock * 2 * math.pi / 1.4) : 0.0;
-    paintHole(
+    _body.paint(
+      canvas,
+      (radius, center, palette, count),
+      (c) => paintHole(c, center, radius, palette, count: count, seed: hole),
+    );
+    paintHoleRings(
       canvas,
       center,
       radius,
       palette,
-      count: count,
-      seed: hole,
       tappable: tappable,
       landing: landing,
       pulse: pulse,
       spin: _clock * 0.6, // the dashed ring turns about once every 10 seconds
     );
-    paintHolePill(canvas, center, radius, count, palette, above: pillAbove);
+    _pill.paint(
+      canvas,
+      (radius, center, palette, count, pillAbove),
+      (c) => paintHolePill(c, center, radius, count, palette, above: pillAbove),
+    );
   }
 }
