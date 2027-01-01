@@ -39,6 +39,8 @@ Future<void> open(WidgetTester tester, Widget screen,
     {bool finished = false}) async {
   tester.view.physicalSize = const Size(1280, 720);
   tester.view.devicePixelRatio = 2.0;
+    // Status bar and navigation bar: 24 dp each (48 physical pixels).
+  tester.view.padding = const FakeViewPadding(top: 48, bottom: 48);
   addTearDown(tester.view.reset);
   tester.platformDispatcher.accessibilityFeaturesTestValue =
       const FakeAccessibilityFeatures(disableAnimations: true);

@@ -19,7 +19,7 @@ class _Opponent {
 
 const List<_Opponent> _opponents = [
   _Opponent(Level.novice, 'Novice',
-      'Makes mistakes. Good for learning the rules.', 0.3),
+      'Makes mistakes. Good for learning.', 0.3),
   _Opponent(
       Level.amateur, 'Amateur', 'Plays sensibly, but you can beat it.', 0.66),
   _Opponent(Level.master, 'Master', 'Plans ahead. Hard to beat.', 1.0),
@@ -143,7 +143,8 @@ class _OpponentSelectScreenState extends ConsumerState<OpponentSelectScreen> {
           children: [
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.all(16),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

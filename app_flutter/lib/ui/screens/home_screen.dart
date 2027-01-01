@@ -49,15 +49,18 @@ class HomeScreen extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Bob(
-                            child: Text(
-                              'Gebeta',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .displayLarge
-                                  ?.copyWith(
-                                    fontSize: 84,
-                                    color: GebetaColors.gold,
-                                  ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                'Gebeta',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .displayLarge
+                                    ?.copyWith(
+                                      fontSize: 84,
+                                      color: GebetaColors.gold,
+                                    ),
+                              ),
                             ),
                           ),
                           const Text(
