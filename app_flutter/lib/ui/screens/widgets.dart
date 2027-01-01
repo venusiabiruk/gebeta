@@ -20,11 +20,7 @@ class WoodBackground extends StatelessWidget {
         gradient: RadialGradient(
           center: Alignment(0, -1.2),
           radius: 1.6,
-          colors: [
-            GebetaColors.woodLight,
-            GebetaColors.woodMid,
-            GebetaColors.woodDark,
-          ],
+          colors: GebetaColors.background,
           stops: [0.0, 0.5, 1.0],
         ),
       ),
