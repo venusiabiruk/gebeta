@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'ui/screens/error_screen.dart';
 import 'ui/screens/game_screen.dart';
 import 'ui/screens/home_screen.dart';
 import 'ui/screens/how_to_play_screen.dart';
@@ -42,6 +43,7 @@ class GebetaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: navigatorKey,
       title: 'Gebeta',
       debugShowCheckedModeBanner: false,
       theme: gebetaTheme(),
@@ -52,7 +54,10 @@ class GebetaApp extends StatelessWidget {
         Routes.opponent: (_) => const OpponentSelectScreen(),
         Routes.game: (_) => const GameScreen(),
         Routes.result: (_) => const ResultScreen(),
-        Routes.howToPlay: (_) => const HowToPlayScreen(),
+        // Build with --dart-define=FORCE_ERROR=true to check the error screen.
+        Routes.howToPlay: (_) => const bool.fromEnvironment('FORCE_ERROR')
+            ? Builder(builder: (_) => throw StateError('forced error'))
+            : const HowToPlayScreen(),
         Routes.settings: (_) => const SettingsScreen(),
       },
     );
