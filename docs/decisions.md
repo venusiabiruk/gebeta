@@ -21,3 +21,13 @@
 2027-01-01 - Animation smoothness. Device: Samsung Galaxy S21 FE 5G SM-G990U1, Android 16, set to 60 Hz. Flutter 3.50.0, profile build, DevTools Performance. Fixes: board drawing that rarely changes is recorded once and replayed; the minimax search runs in another isolate. Game recording after both fixes (7554 frames, 132 s): median build 1.9 ms, raster 5.7 ms; 21 frames over 16 ms (0.28%), 8 over 32 ms: 2 raster frames at startup (261 and 90 ms) and 6 UI frames (47-108 ms) exactly 10 s apart. The 10 s spikes also appeared on an untouched board and in a bare Flutter spinner app, so Gebeta code is not needed to cause them; source unknown. Without those 8 frames, 13 were over 16 ms and none over 32 ms. The 40-seed relay and a capture were played with lib/ui/board/board_phone_check_main.dart. Not tested on a slower phone.
 
 2027-01-01 - Animation smoothness. Device: Samsung Galaxy S21 FE 5G SM-G990U1, Android 16, set to 60 Hz. Flutter 3.50.0, profile build, DevTools Performance. Fixes: board drawing that rarely changes is recorded once and replayed; the minimax search runs in another isolate. Game recording after both fixes (7554 frames, 132 s): median build 1.9 ms, raster 5.7 ms; 21 frames over 16 ms (0.28%), 8 over 32 ms: 2 raster frames at startup (261 and 90 ms) and 6 UI frames (47-108 ms) exactly 10 s apart. The 10 s spikes also appeared on an untouched board and in a bare Flutter spinner app, so Gebeta code is not needed to cause them; source unknown. Without those 8 frames, 13 were over 16 ms and none over 32 ms. The 40-seed relay and a capture were played with lib/ui/board/board_phone_check_main.dart. Not tested on a slower phone.
+
+2027-01-01 - AI thinking time. Device: Samsung Galaxy S21 FE 5G SM-G990U1, Android 16, Flutter 3.50.0, profile build, lib/ai/speed_check_main.dart, highest of 3 runs, search time only. Openings: every position in the first 4 turns with more than one move. Mid-game: 300 positions from turns 8-40 of random games.
+
+| Level | Slowest opening move (ms) | Slowest mid-game move (ms) |
+|---|---|---|
+| Novice | 1.5 | 2.8 |
+| Amateur | 3.3 | 1.2 |
+| Master | 20.7 | 17.7 |
+
+Minimax runs in another isolate (PR #150). No time or iteration limit: the slowest move measured so far, 86.6 ms at depth 8 on a Galaxy S7 Edge (2026-12-20, release build), is far below 3 s. Phone check: Pause worked while the computer was thinking; Skip and Restart worked. Pause does not stop the seed animation (separate issue).

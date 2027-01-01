@@ -1,0 +1,766 @@
+From 817b367a1fc4fa530dd2bb31c32b1839a398a36b Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 16 Dec 2026 10:10:23 +0300
+Subject: [PATCH] U1-05: BoardView draws the Flame board, plays events, skips
+ on tap, snaps to expectedAfter
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0126Nxrme1dBVkishPD5piHA
+---
+ app_flutter/lib/ui/board/board_game.dart |   5 +
+ app_flutter/lib/ui/board/board_view.dart | 328 ++++++++++++-----------
+ app_flutter/test/board_view_test.dart    | 220 ++++++++-------
+ 3 files changed, 308 insertions(+), 245 deletions(-)
+
+diff --git a/app_flutter/lib/ui/board/board_game.dart b/app_flutter/lib/ui/board/board_game.dart
+index 5bc1336..7701985 100644
+--- a/app_flutter/lib/ui/board/board_game.dart
++++ b/app_flutter/lib/ui/board/board_game.dart
+@@ -67,6 +67,11 @@ class BoardGame extends FlameGame {
+   /// the dashed ring), or the one given to [showPosition].
+   int? get landing => _landing;
+ 
++  /// The seeds in the 12 holes and in the 2 pits as the board holds them at
++  /// rest (after a turn ends, the final position).
++  List<int> get holeCounts => List.unmodifiable(_holeCounts);
++  List<int> get pitCounts => List.unmodifiable(_pitCounts);
++
+   /// The 12 hole components, by hole number (empty until [isReady]).
+   List<HoleComponent> get holeComponents => List.unmodifiable(_holes);
+ 
+diff --git a/app_flutter/lib/ui/board/board_view.dart b/app_flutter/lib/ui/board/board_view.dart
+index 6f1edfe..08306db 100644
+--- a/app_flutter/lib/ui/board/board_view.dart
++++ b/app_flutter/lib/ui/board/board_view.dart
+@@ -1,20 +1,18 @@
++import 'dart:async';
++
++import 'package:flame/game.dart';
++import 'package:flutter/foundation.dart';
+ import 'package:flutter/material.dart';
+-import '../../services/settings_store.dart';
++
+ import '../../engine/events.dart';
+ import '../../engine/game_state.dart';
++import '../../engine/rules.dart';
++import '../../services/settings_store.dart';
++import 'board_game.dart';
++import 'board_palette.dart';
++import 'layout.dart';
+ 
+-/// The Gebeta board (guide, section 8, "The board").
+-///
+-/// U1-01 is a stub: it has the exact constructor from the guide and draws a
+-/// plain placeholder board from [state], but it does not animate yet. When
+-/// [events] is given it "plays" them instantly: it calls [onEventStarted] for
+-/// each event, then [onEventsDone] once, so the game controller (Person 2) can
+-/// already work with it. The real animation comes in U1-04.
+-///
+-/// It is a StatefulWidget (the guide says StatelessWidget) because it must run
+-/// code once when [events] arrives. The constructor, which is the contract,
+-/// is unchanged.
+-/// 
++/// Lets the Skip animation button reach into the board.
+ class BoardViewController {
+   VoidCallback? _skip;
+ 
+@@ -22,6 +20,21 @@ class BoardViewController {
+     _skip?.call();
+   }
+ }
++
++/// The Gebeta board (guide, section 8, "The board"; U1-05).
++///
++/// It draws the position [state] with the Flame board ([BoardGame]):
++///  * [events] non-null: the events of one turn are played once, starting from
++///    [state]; then [onEventsDone] is called. The parent then sets [state] to
++///    the after-state and [events] to null.
++///  * [events] null: [state] is shown at once, with no animation (a saved game
++///    that was loaded, for example).
++///  * Taps are ignored while events play, except that a tap on the board skips
++///    to the end of the turn.
++///  * When [inputEnabled], only the legal holes glow and react to a tap.
++///  * After the last event the board is compared with [expectedAfter]; when
++///    they differ an error is logged and the board snaps to [expectedAfter],
++///    so an animation bug can never mislead the player.
+ class BoardView extends StatefulWidget {
+   const BoardView({
+     super.key,
+@@ -38,7 +51,7 @@ class BoardView extends StatefulWidget {
+     this.controller,
+   });
+ 
+-  /// The position drawn at rest, before any event.
++  /// The position drawn at rest, and the start of [events].
+   final GameState state;
+ 
+   /// false: taps are ignored and no hole is highlighted.
+@@ -50,7 +63,7 @@ class BoardView extends StatefulWidget {
+   /// The events of one turn to animate, starting from [state].
+   final List<GameEvent>? events;
+ 
+-  /// Debug check: the board must end in this position (used from U1-05).
++  /// The board must end in this position; if not, it snaps to it.
+   final GameState? expectedAfter;
+ 
+   /// Called once after the last event.
+@@ -64,178 +77,183 @@ class BoardView extends StatefulWidget {
+   final AnimationSpeed speed;
+   final BoardTheme theme;
+   final BoardViewController? controller;
++
+   @override
+   State<BoardView> createState() => _BoardViewState();
+ }
+ 
+ class _BoardViewState extends State<BoardView> {
++  late final BoardGame _game;
++
++  // The dashed ring on the hole where the last seed landed stays while the
++  // position it belongs to stays on screen.
++  int? _landing;
++  List<int>? _landingHoles;
++  bool _awaitRest = false;
++
+   @override
+   void initState() {
+     super.initState();
+-    _finishEventsSoon();
++    _game = BoardGame(palette: _palette(), flip: widget.flipForPlayerOne);
++    widget.controller?._skip = _game.skipTurn;
++    _sync(playNew: true);
+   }
+ 
+   @override
+   void didUpdateWidget(BoardView oldWidget) {
+     super.didUpdateWidget(oldWidget);
+-    // A new list of events arrived.
+-    if (widget.events != null && !identical(widget.events, oldWidget.events)) {
+-      _finishEventsSoon();
++    if (oldWidget.controller != widget.controller) {
++      oldWidget.controller?._skip = null;
++      widget.controller?._skip = _game.skipTurn;
+     }
++    _game
++      ..palette = _palette()
++      ..flip = widget.flipForPlayerOne;
++    _sync(playNew: !identical(widget.events, oldWidget.events));
+   }
+ 
+-  /// Stub for the animation: report every event, then report that we are done.
+-  void _finishEventsSoon() {
+-    final events = widget.events;
+-    if (events == null) return;
+-    WidgetsBinding.instance.addPostFrameCallback((_) {
+-      // Skip if this widget is gone or the parent has moved on.
+-      if (!mounted || !identical(widget.events, events)) return;
+-      for (final event in events) {
+-        widget.onEventStarted?.call(event);
++  @override
++  void dispose() {
++    widget.controller?._skip = null;
++    super.dispose();
++  }
++
++  BoardPalette _palette() => widget.theme == BoardTheme.lightWood
++      ? BoardPalette.lightWood
++      : BoardPalette.darkWood;
++
++  double get _durationScale => switch (widget.speed) {
++        AnimationSpeed.slow => 1.6,
++        AnimationSpeed.normal => 1.0,
++        AnimationSpeed.fast => 0.6,
++      };
++
++  void _sync({required bool playNew}) {
++    if (widget.events != null) {
++      if (playNew) _play(widget.events!);
++      return; // a turn is playing: do not touch the board
++    }
++    _showRest();
++  }
++
++  void _showRest() {
++    final state = widget.state;
++    if (_awaitRest) {
++      _landingHoles = state.holes;
++      _awaitRest = false;
++    }
++    int? landing;
++    if (_landingHoles != null) {
++      if (listEquals(_landingHoles, state.holes)) {
++        landing = _landing;
++      } else {
++        _landingHoles = null;
+       }
+-      widget.onEventsDone?.call();
+-    });
++    }
++    _game.showPosition(
++      holes: state.holes,
++      pits: state.pits,
++      tappable: _tappable(),
++      landing: landing,
++    );
+   }
+ 
+-  /// Holes the player may tap. Written out here, instead of calling
+-  /// legalMoves, because the engine functions are still stubs.
+-  Set<int> _tappableHoles() {
++  /// Only the legal holes, and only when the player may move.
++  Set<int> _tappable() {
+     if (!widget.inputEnabled || widget.events != null) return <int>{};
+-    final start = widget.state.player == 0 ? 0 : 6;
+-    return {
+-      for (var h = start; h < start + 6; h++)
+-        if (widget.state.holes[h] > 0) h,
+-    };
++    return legalMoves(widget.state).toSet();
+   }
+ 
+-  @override
+-  Widget build(BuildContext context) {
+-    // Guide, section 1: top row holes 11..6 with pit 1 on the left, bottom row
+-    // holes 0..5 with pit 0 on the right. Flipping rotates all of it by 180
+-    // degrees: the rows swap and each is reversed, and the pits swap sides.
+-    final flip = widget.flipForPlayerOne;
+-    final topRow = flip ? [5, 4, 3, 2, 1, 0] : [11, 10, 9, 8, 7, 6];
+-    final bottomRow = flip ? [6, 7, 8, 9, 10, 11] : [0, 1, 2, 3, 4, 5];
+-    final leftPit = flip ? 0 : 1;
+-    final rightPit = flip ? 1 : 0;
+-    final tappable = _tappableHoles();
+-
+-    // A fixed design size that is scaled to fit whatever space it is given.
+-    return Center(
+-      child: FittedBox(
+-        fit: BoxFit.contain,
+-        child: SizedBox(
+-          width: 840,
+-          height: 300,
+-          child: DecoratedBox(
+-            decoration: BoxDecoration(
+-              color: Colors.brown.shade700,
+-              borderRadius: BorderRadius.circular(24),
+-            ),
+-            child: Row(
+-              children: [
+-                _pit(leftPit),
+-                Expanded(
+-                  child: Column(
+-                    children: [
+-                      Expanded(child: _row(topRow, tappable)),
+-                      Expanded(child: _row(bottomRow, tappable)),
+-                    ],
+-                  ),
+-                ),
+-                _pit(rightPit),
+-              ],
+-            ),
+-          ),
+-        ),
+-      ),
++  void _play(List<GameEvent> events) {
++    _landingHoles = null;
++    _game.playTurn(
++      from: widget.state,
++      events: events,
++      durationScale: _durationScale,
++      onEventStarted: widget.onEventStarted,
++      onDone: () => _finished(events),
++      onError: (error) {
++        debugPrint('BoardView: the animation failed: $error');
++        _snapToTruth();
++        _finished(events, checked: true);
++      },
+     );
+   }
+ 
+-  Widget _row(List<int> holes, Set<int> tappable) {
+-    return Row(
+-      children: [
+-        for (final hole in holes)
+-          Expanded(child: _hole(hole, tappable.contains(hole))),
+-      ],
+-    );
++  /// Shows the true position (expectedAfter, or the start if unknown).
++  void _snapToTruth() {
++    final truth = widget.expectedAfter ?? widget.state;
++    _game.showPosition(holes: truth.holes, pits: truth.pits);
+   }
+ 
+-  Widget _hole(int hole, bool canTap) {
+-    return Padding(
+-      padding: const EdgeInsets.all(6),
+-      child: GestureDetector(
+-        key: ValueKey('hole-$hole'),
+-        onTap: canTap ? () => widget.onHoleTap(hole) : null,
+-        child: AspectRatio(
+-          aspectRatio: 1,
+-          child: DecoratedBox(
+-            decoration: BoxDecoration(
+-              shape: BoxShape.circle,
+-              color: Colors.brown.shade300,
+-              border: Border.all(
+-                color: canTap ? Colors.amber : Colors.transparent,
+-                width: 5,
+-              ),
+-            ),
+-            child: Center(
+-              child: Column(
+-                mainAxisSize: MainAxisSize.min,
++  void _finished(List<GameEvent> events, {bool checked = false}) {
++    final expected = widget.expectedAfter;
++    if (!checked && expected != null) {
++      if (!listEquals(_game.holeCounts, expected.holes) ||
++          !listEquals(_game.pitCounts, expected.pits)) {
++        debugPrint(
++          'BoardView: the board ended in ${_game.holeCounts} / '
++          '${_game.pitCounts} but expected ${expected.holes} / '
++          '${expected.pits}. Snapping to the expected position.',
++        );
++        _game.showPosition(holes: expected.holes, pits: expected.pits);
++      }
++    }
++    _landing = _game.landing;
++    _awaitRest = true;
++    // Never call the parent while Flutter is building or the game is updating.
++    scheduleMicrotask(() {
++      if (!mounted || !identical(widget.events, events)) return;
++      widget.onEventsDone?.call();
++    });
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final playing = widget.events != null;
++    final tappable = _tappable();
++    return Center(
++      child: AspectRatio(
++        aspectRatio: designSize.width / 330,
++        child: LayoutBuilder(
++          builder: (context, constraints) {
++            final size = Size(constraints.maxWidth, constraints.maxHeight);
++            final radius = holeRadius(size);
++            return GestureDetector(
++              behavior: HitTestBehavior.translucent,
++              // A tap while a turn plays skips to its end.
++              onTap: playing ? _game.skipTurn : null,
++              child: Stack(
+                 children: [
+-                  Text(
+-                    '${widget.state.holes[hole]}',
+-                    style: const TextStyle(
+-                      fontSize: 30,
+-                      fontWeight: FontWeight.bold,
+-                      color: Colors.white,
++                  Positioned.fill(child: GameWidget(game: _game)),
++                  for (final hole in tappable)
++                    Positioned(
++                      left: holeCenter(
++                            hole,
++                            size,
++                            flip: widget.flipForPlayerOne,
++                          ).dx -
++                          radius,
++                      top: holeCenter(
++                            hole,
++                            size,
++                            flip: widget.flipForPlayerOne,
++                          ).dy -
++                          radius,
++                      width: radius * 2,
++                      height: radius * 2,
++                      child: GestureDetector(
++                        key: ValueKey('hole-$hole'),
++                        behavior: HitTestBehavior.opaque,
++                        onTap: () => widget.onHoleTap(hole),
++                      ),
+                     ),
+-                  ),
+-                  Text(
+-                    '#$hole',
+-                    style: const TextStyle(fontSize: 12, color: Colors.white70),
+-                  ),
+                 ],
+               ),
+-            ),
+-          ),
++            );
++          },
+         ),
+       ),
+     );
+   }
+-
+-  Widget _pit(int player) {
+-    return SizedBox(
+-      width: 90,
+-      child: Padding(
+-        padding: const EdgeInsets.all(8),
+-        child: DecoratedBox(
+-          key: ValueKey('pit-$player'),
+-          decoration: BoxDecoration(
+-            color: Colors.brown.shade900,
+-            borderRadius: BorderRadius.circular(40),
+-          ),
+-          child: Center(
+-            child: Column(
+-              mainAxisSize: MainAxisSize.min,
+-              children: [
+-                Text(
+-                  'Pit $player',
+-                  style: const TextStyle(fontSize: 12, color: Colors.white70),
+-                ),
+-                Text(
+-                  '${widget.state.pits[player]}',
+-                  style: const TextStyle(
+-                    fontSize: 30,
+-                    fontWeight: FontWeight.bold,
+-                    color: Colors.white,
+-                  ),
+-                ),
+-              ],
+-            ),
+-          ),
+-        ),
+-      ),
+-    );
+-  }
+-}
+\ No newline at end of file
++}
+diff --git a/app_flutter/test/board_view_test.dart b/app_flutter/test/board_view_test.dart
+index 99a4e98..3339c27 100644
+--- a/app_flutter/test/board_view_test.dart
++++ b/app_flutter/test/board_view_test.dart
+@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
+ import 'package:flutter_test/flutter_test.dart';
+ import 'package:gebeta/engine/events.dart';
+ import 'package:gebeta/engine/game_state.dart';
++import 'package:gebeta/engine/turn.dart';
++import 'package:gebeta/services/settings_store.dart';
+ import 'package:gebeta/ui/board/board_view.dart';
+ 
+ GameState startState({int player = 0}) =>
+@@ -9,42 +11,20 @@ GameState startState({int player = 0}) =>
+ 
+ Widget app(Widget board) => MaterialApp(home: Scaffold(body: board));
+ 
++// Only the holes the player may tap have a key (an invisible tap area).
+ Finder hole(int i) => find.byKey(ValueKey('hole-$i'));
+ 
+-void main() {
+-  testWidgets('draws 12 holes and 2 pits with their seed counts', (
+-    tester,
+-  ) async {
+-    final state = GameState(
+-      holes: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+-      pits: [20, 30],
+-      player: 0,
+-    );
+-    await tester.pumpWidget(
+-      app(BoardView(state: state, inputEnabled: false, onHoleTap: (_) {})),
+-    );
+-    for (var i = 0; i < 12; i++) {
+-      expect(hole(i), findsOneWidget);
+-      expect(
+-        find.descendant(of: hole(i), matching: find.text('$i')),
+-        findsOneWidget,
+-      );
+-    }
+-    final pit0 = find.byKey(const ValueKey('pit-0'));
+-    final pit1 = find.byKey(const ValueKey('pit-1'));
+-    expect(
+-      find.descendant(of: pit0, matching: find.text('20')),
+-      findsOneWidget,
+-    );
+-    expect(
+-      find.descendant(of: pit1, matching: find.text('30')),
+-      findsOneWidget,
+-    );
+-  });
++/// Pumps until [done] is true (the Flame board needs a few frames to load and
++/// then plays in real time).
++Future<void> pumpUntil(WidgetTester tester, bool Function() done) async {
++  for (var i = 0; i < 200 && !done(); i++) {
++    await tester.pump(const Duration(milliseconds: 50));
++  }
++}
+ 
+-  testWidgets('tapping a legal hole calls onHoleTap with its number', (
+-    tester,
+-  ) async {
++void main() {
++  testWidgets('only the legal holes can be tapped, and they report their number',
++      (tester) async {
+     final tapped = <int>[];
+     await tester.pumpWidget(
+       app(
+@@ -55,6 +35,9 @@ void main() {
+         ),
+       ),
+     );
++    await tester.pump(const Duration(milliseconds: 100));
++    expect(hole(3), findsOneWidget);
++    expect(hole(8), findsNothing); // the other side
+     await tester.tap(hole(3));
+     expect(tapped, [3]);
+   });
+@@ -70,139 +53,196 @@ void main() {
+         ),
+       ),
+     );
++    await tester.pump(const Duration(milliseconds: 100));
++    expect(hole(2), findsNothing);
+     await tester.tap(hole(9));
+-    await tester.tap(hole(2), warnIfMissed: false);
+     expect(tapped, [9]);
+   });
+ 
+-  testWidgets('taps are ignored when inputEnabled is false', (tester) async {
+-    final tapped = <int>[];
++  testWidgets('nothing can be tapped when inputEnabled is false', (
++    tester,
++  ) async {
+     await tester.pumpWidget(
+       app(
+         BoardView(
+           state: startState(),
+           inputEnabled: false,
+-          onHoleTap: tapped.add,
++          onHoleTap: (_) {},
+         ),
+       ),
+     );
+-    await tester.tap(hole(3), warnIfMissed: false);
+-    expect(tapped, isEmpty);
++    await tester.pump(const Duration(milliseconds: 100));
++    for (var i = 0; i < 12; i++) {
++      expect(hole(i), findsNothing);
++    }
+   });
+ 
+-  testWidgets('taps on the other side or on an empty hole are ignored', (
+-    tester,
+-  ) async {
+-    final tapped = <int>[];
++  testWidgets('an empty hole cannot be tapped', (tester) async {
+     final state = GameState(
+       holes: [0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+       pits: [0, 0],
+       player: 0,
+     );
+     await tester.pumpWidget(
+-      app(BoardView(state: state, inputEnabled: true, onHoleTap: tapped.add)),
++      app(BoardView(state: state, inputEnabled: true, onHoleTap: (_) {})),
+     );
+-    await tester.tap(hole(8), warnIfMissed: false); // the other side
+-    await tester.tap(hole(0), warnIfMissed: false); // empty
+-    expect(tapped, isEmpty);
+-    await tester.tap(hole(1));
+-    expect(tapped, [1]);
++    await tester.pump(const Duration(milliseconds: 100));
++    expect(hole(0), findsNothing);
++    expect(hole(1), findsOneWidget);
+   });
+ 
+   testWidgets('events: onEventStarted for each, then onEventsDone once', (
+     tester,
+   ) async {
+-    const events = <GameEvent>[
+-      LiftEvent(3, 1),
+-      SowEvent(4),
+-      CaptureEvent(7, 2),
+-      TurnEndEvent(TurnEndReason.captured),
+-    ];
++    final before = startState();
++    final result = applyMove(before, 3);
+     final started = <GameEvent>[];
+     var done = 0;
+-    final tapped = <int>[];
+     await tester.pumpWidget(
+       app(
+         BoardView(
+-          state: GameState(
+-            holes: [0, 0, 0, 1, 0, 2, 3, 2, 5, 0, 0, 4],
+-            pits: [0, 0],
+-            player: 0,
+-          ),
++          state: before,
+           inputEnabled: true,
+-          onHoleTap: tapped.add,
+-          events: events,
++          onHoleTap: (_) {},
++          events: result.events,
++          expectedAfter: result.state,
+           onEventStarted: started.add,
+           onEventsDone: () => done++,
+         ),
+       ),
+     );
+-    await tester.pump();
+-    expect(started, events);
++    await pumpUntil(tester, () => done > 0);
++    expect(started, result.events);
+     expect(done, 1);
+-    // While events are playing, taps are ignored whatever inputEnabled says.
+-    await tester.tap(hole(5), warnIfMissed: false);
+-    expect(tapped, isEmpty);
++    // While events play, nothing is tappable whatever inputEnabled says.
++    expect(hole(3), findsNothing);
+   });
+ 
+-  testWidgets('a state change with no events does not call onEventsDone', (
++  testWidgets('a tap on the board while a turn plays skips to its end', (
+     tester,
+   ) async {
++    final before = startState();
++    final result = applyMove(before, 3);
+     var done = 0;
+     await tester.pumpWidget(
+       app(
+         BoardView(
+-          state: startState(),
+-          inputEnabled: false,
++          state: before,
++          inputEnabled: true,
+           onHoleTap: (_) {},
++          events: result.events,
++          expectedAfter: result.state,
++          speed: AnimationSpeed.slow,
+           onEventsDone: () => done++,
+         ),
+       ),
+     );
++    await tester.pump(const Duration(milliseconds: 100));
++    expect(done, 0);
++    await tester.tapAt(tester.getCenter(find.byType(BoardView)));
++    await tester.pump();
++    await tester.pump();
++    expect(done, 1);
++  });
++
++  testWidgets('the controller skip finishes the turn', (tester) async {
++    final controller = BoardViewController();
++    final before = startState();
++    final result = applyMove(before, 3);
++    var done = 0;
+     await tester.pumpWidget(
+       app(
+         BoardView(
+-          state: startState(player: 1),
+-          inputEnabled: false,
++          state: before,
++          inputEnabled: true,
+           onHoleTap: (_) {},
++          events: result.events,
++          expectedAfter: result.state,
++          speed: AnimationSpeed.slow,
++          controller: controller,
+           onEventsDone: () => done++,
+         ),
+       ),
+     );
+-    expect(done, 0);
++    await tester.pump(const Duration(milliseconds: 100));
++    controller.skip();
++    await tester.pump();
++    await tester.pump();
++    expect(done, 1);
+   });
+ 
+-  testWidgets('flipForPlayerOne puts player 1 at the bottom', (tester) async {
+-    Future<void> pump({required bool flip}) => tester.pumpWidget(
++  testWidgets('a wrong expectedAfter still ends the turn without a crash', (
++    tester,
++  ) async {
++    final before = startState();
++    final result = applyMove(before, 3);
++    var done = 0;
++    await tester.pumpWidget(
+       app(
+         BoardView(
+-          state: startState(),
+-          inputEnabled: false,
++          state: before,
++          inputEnabled: true,
+           onHoleTap: (_) {},
+-          flipForPlayerOne: flip,
++          events: result.events,
++          expectedAfter: startState(), // not what the events produce
++          onEventsDone: () => done++,
+         ),
+       ),
+     );
++    await pumpUntil(tester, () => done > 0);
++    expect(done, 1);
++    expect(tester.takeException(), isNull);
++  });
+ 
+-    await pump(flip: false);
+-    expect(
+-      tester.getCenter(hole(0)).dy,
+-      greaterThan(tester.getCenter(hole(11)).dy),
+-    );
++  testWidgets('a state change with no events does not call onEventsDone', (
++    tester,
++  ) async {
++    var done = 0;
++    Widget board(GameState s) => app(
++          BoardView(
++            state: s,
++            inputEnabled: false,
++            onHoleTap: (_) {},
++            onEventsDone: () => done++,
++          ),
++        );
++    await tester.pumpWidget(board(startState()));
++    await tester.pump(const Duration(milliseconds: 100));
++    await tester.pumpWidget(board(startState(player: 1)));
++    await tester.pump(const Duration(milliseconds: 100));
++    expect(done, 0);
++  });
++
++  testWidgets('flipForPlayerOne puts player 1 at the bottom', (tester) async {
++    Future<void> pump({required int player, required bool flip}) async {
++      await tester.pumpWidget(
++        app(
++          BoardView(
++            state: startState(player: player),
++            inputEnabled: true,
++            onHoleTap: (_) {},
++            flipForPlayerOne: flip,
++          ),
++        ),
++      );
++      await tester.pump(const Duration(milliseconds: 100));
++    }
++
++    final middle = () => tester.getCenter(find.byType(BoardView)).dy;
++
++    await pump(player: 0, flip: false);
++    expect(tester.getCenter(hole(0)).dy, greaterThan(middle()));
+     // Play runs left to right along the bottom row.
+     expect(
+       tester.getCenter(hole(0)).dx,
+       lessThan(tester.getCenter(hole(5)).dx),
+     );
+ 
+-    await pump(flip: true);
+-    expect(
+-      tester.getCenter(hole(6)).dy,
+-      greaterThan(tester.getCenter(hole(0)).dy),
+-    );
++    await pump(player: 1, flip: true);
++    expect(tester.getCenter(hole(6)).dy, greaterThan(middle()));
+     expect(
+       tester.getCenter(hole(6)).dx,
+       lessThan(tester.getCenter(hole(11)).dx),
+     );
+   });
+-}
+\ No newline at end of file
++}
+-- 
+2.43.0
+
