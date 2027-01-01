@@ -100,11 +100,24 @@ class SharedPreferencesSavedGameStore implements SavedGameStore {
   // GameState only checks these with asserts, which are off in a release app.
   static bool _isPlayable(GameSnapshot snapshot) {
     final state = snapshot.state;
-    return state.holes.length == 12 &&
-        state.pits.length == 2 &&
-        (state.player == 0 || state.player == 1);
-  }
+    if (state.holes.length != 12 || state.pits.length != 2) return false;
 
+    // A real game always has 48 seeds, none of them negative.
+    final seeds = [...state.holes, ...state.pits];
+    if (seeds.any((n) => n < 0)) return false;
+    if (seeds.fold<int>(0, (a, b) => a + b) != 48) return false;
+
+    bool isPlayer(int? p) => p == 0 || p == 1;
+    if (!isPlayer(state.player) || !isPlayer(snapshot.nextFirstPlayer)) {
+      return false;
+    }
+    if (state.turns < 0) return false;
+
+    if (snapshot.config.mode == GameMode.vsAi) {
+      return snapshot.config.level != null && isPlayer(snapshot.humanPlayer);
+    }
+    return true;
+  }
   @override
   Future<void> clear() async {
     final preferences = await _preferences;
