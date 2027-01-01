@@ -10,4 +10,12 @@ class GebetaColors {
   static const Color cream = Color(0xFFFFF3DC);
   static const Color ink = Color(0xFF3A1B0A);
   static const Color panel = Color(0x573A1B0A); // dark brown, about 34% opaque
+    /// The screen background, from the top of the screen outwards.
+    /// The screen background, from the top of the screen outwards.
+  /// Dark enough for cream and gold text to reach 4.5:1 everywhere.
+  static const List<Color> background = [
+    Color(0xFF854625),
+    Color(0xFF74391C),
+    Color(0xFF5E2E16),
+  ];
 }
