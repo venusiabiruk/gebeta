@@ -130,12 +130,12 @@ class LocalAiService implements AiService {
     final pause = Future<void>.delayed(minimumTime);
     final move = moves.length == 1
         ? moves.first
-        : _search(state, level, random ?? Random());
+        : await _search(state, level, random ?? Random());
     await pause;
     return move;
   }
 
-  int _search(GameState state, Level level, Random random) {
+  Future<int> _search(GameState state, Level level, Random random) async {
     final config = configFor(level);
     if (config.randomPercent > 0 &&
         random.nextDouble() * 100 < config.randomPercent) {
@@ -155,6 +155,14 @@ class LocalAiService implements AiService {
     if (config.kind == AiKind.greedy) {
       return greedyMove(state, random);
     }
-    return minimaxMove(state, config.depth, random);
+    // A deep search takes longer than a frame, so it runs in another isolate
+    // and the board keeps animating. (On the web it still runs in place.)
+    final seed = random.nextInt(1 << 31);
+    return compute(_minimaxSearch, (state, config.depth, seed));
   }
+}
+
+int _minimaxSearch((GameState, int, int) job) {
+  final (state, depth, seed) = job;
+  return minimaxMove(state, depth, Random(seed));
 }

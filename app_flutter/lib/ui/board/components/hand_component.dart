@@ -3,6 +3,7 @@ import 'package:flutter/painting.dart';
 
 import '../board_painter.dart';
 import '../board_palette.dart';
+import 'cached_picture.dart';
 
 /// The count of the seeds in the player's hand, as a pill that follows the
 /// flying seed. The board (BoardGame) places, fills and shows it.
@@ -17,17 +18,25 @@ class HandComponent extends PositionComponent {
 
   bool visible = false;
 
+  final CachedPicture _picture = CachedPicture();
+
   @override
   void render(Canvas canvas) {
     if (!visible) return;
     // The component is as big as a hole; the pill is a quarter of its height,
     // like the count pill of a hole.
-    paintPill(
+    final width = size.x;
+    final height = size.y;
+    _picture.paint(
       canvas,
-      Offset(size.x / 2, size.y / 2),
-      '$count',
-      size.y * 0.25,
-      palette,
+      (width, height, palette, count),
+      (c) => paintPill(
+        c,
+        Offset(width / 2, height / 2),
+        '$count',
+        height * 0.25,
+        palette,
+      ),
     );
   }
 }
