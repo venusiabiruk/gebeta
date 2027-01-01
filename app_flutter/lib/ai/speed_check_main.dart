@@ -1,5 +1,5 @@
 import 'dart:math';
-
+import 'package:gebeta/ai/greedy.dart';
 import 'package:flutter/material.dart';
 import 'package:gebeta/ai/minimax.dart';
 import 'package:gebeta/engine/game_state.dart';
@@ -27,14 +27,29 @@ class _SpeedState extends State<_Speed> {
   bool _running = false;
 
   /// Positions from random games, one in every 4 turns, at most [count].
-  List<GameState> _positions(int count) {
+  /// Every position in the first 4 turns.
+  List<GameState> _openings() {
+    var level = [newGame(firstPlayer: 0)];
+    final all = <GameState>[];
+    for (var turn = 0; turn < 4; turn++) {
+      all.addAll(level);
+      level = [
+        for (final state in level)
+          for (final move in legalMoves(state)) applyMove(state, move).state,
+      ];
+    }
+    return all.where((s) => legalMoves(s).length > 1).toList();
+  }
+
+  /// Positions from turns 8 to 40 of random games.
+  List<GameState> _midGames(int count) {
     final random = Random(2026);
     final positions = <GameState>[];
-    var game = 0;
     while (positions.length < count) {
-      var state = newGame(firstPlayer: game++ % 2);
-      while (!isGameOver(state) && positions.length < count) {
-        if (state.turns % 4 == 0 && legalMoves(state).length > 1) {
+      var state = newGame(firstPlayer: 0);
+      while (
+          !isGameOver(state) && state.turns <= 40 && positions.length < count) {
+        if (state.turns >= 8 && legalMoves(state).length > 1) {
           positions.add(state);
         }
         final moves = legalMoves(state);
@@ -44,39 +59,41 @@ class _SpeedState extends State<_Speed> {
     return positions;
   }
 
+  double _slowest(List<GameState> positions, void Function(GameState) move) {
+    var worst = 0.0;
+    for (final state in positions) {
+      final watch = Stopwatch()..start();
+      move(state);
+      watch.stop();
+      worst = max(worst, watch.elapsedMicroseconds / 1000);
+    }
+    return worst;
+  }
+
   Future<void> _run() async {
     setState(() {
       _running = true;
       _text = 'Measuring...';
     });
     await Future<void>.delayed(const Duration(milliseconds: 100));
-    final positions = _positions(60);
-    final out = StringBuffer('${positions.length} positions\n');
-    for (final depth in [4, 8]) {
-      final random = Random(1);
-      final times = <double>[];
-      minimaxSteps = 0;
-      for (final state in positions) {
-        final watch = Stopwatch()..start();
-        minimaxMove(state, depth, random);
-        watch.stop();
-        times.add(watch.elapsedMicroseconds / 1000);
-      }
-      times.sort();
-      final average = times.reduce((a, b) => a + b) / times.length;
-      final median = times[times.length ~/ 2];
-      out.writeln('depth $depth: average ${average.toStringAsFixed(1)} ms, '
-          'median ${median.toStringAsFixed(1)} ms, '
-          'slowest ${times.last.toStringAsFixed(1)} ms, '
-          '${(minimaxSteps / times.length).round()} steps per move');
+    final openings = _openings();
+    final midGames = _midGames(300);
+    final random = Random(1);
+    final levels = <String, void Function(GameState)>{
+      'Novice (greedy)': (s) => greedyMove(s, random),
+      'Amateur (depth 4)': (s) => minimaxMove(s, 4, random),
+      'Master (depth 8)': (s) => minimaxMove(s, 8, random),
+    };
+    final out = StringBuffer('Slowest move\n');
+    for (final entry in levels.entries) {
+      final opening = _slowest(openings, entry.value);
+      final mid = _slowest(midGames, entry.value);
+      out.writeln('${entry.key}: opening ${opening.toStringAsFixed(1)} ms, '
+          'mid-game ${mid.toStringAsFixed(1)} ms');
       setState(() => _text = '$out');
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
-    out.write('target: depth 8 under 50 ms');
-    setState(() {
-      _text = '$out';
-      _running = false;
-    });
+    setState(() => _running = false);
   }
 
   @override

@@ -33,12 +33,14 @@ LocalAiService _service({
   String Function()? manifest,
   Future<GebetaNetwork?> Function()? loadNetwork,
   List<String>? logs,
+  bool useIsolate = false,
 }) {
   return LocalAiService(
     minimumTime: Duration.zero,
     loadAsset: (path) async => (manifest ?? () => _manifest(false))(),
     loadNetwork: loadNetwork,
     log: (message) => logs?.add(message),
+    useIsolate: useIsolate,
   );
 }
 
@@ -81,6 +83,16 @@ void main() {
   });
 
   group('chooseMove', () {
+    test('the background search picks the same move', () async {
+      final direct = _service();
+      final background = _service(useIsolate: true);
+      await direct.init();
+      await background.init();
+      final a = await direct.chooseMove(start, Level.master, random: Random(5));
+      final b =
+          await background.chooseMove(start, Level.master, random: Random(5));
+      expect(b, a);
+    });
     test('every level returns a legal hole', () async {
       final ai = _service();
       await ai.init();
@@ -216,7 +228,8 @@ void main() {
         await ai.init();
         expect(ai.usesNetwork, isFalse);
         expect(logs.single, contains('fallback'));
-        final move = await ai.chooseMove(start, Level.master, random: Random(1));
+        final move =
+            await ai.chooseMove(start, Level.master, random: Random(1));
         expect(legalMoves(start), contains(move));
       }
     });

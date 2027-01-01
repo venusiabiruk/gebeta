@@ -63,6 +63,7 @@ class LocalAiService implements AiService {
     this.minimumTime = const Duration(milliseconds: 600),
     Future<String> Function(String path)? loadAsset,
     this.loadNetwork,
+    this.useIsolate = true,
     void Function(String message)? log,
   })  : _loadAsset = loadAsset ?? ((path) => rootBundle.loadString(path)),
         _log = log ?? debugPrint;
@@ -71,7 +72,8 @@ class LocalAiService implements AiService {
 
   /// The shortest time between the call of chooseMove and its answer.
   final Duration minimumTime;
-
+  /// False runs the search on this thread, so tests can count its steps.
+  final bool useIsolate;
   /// Loads the network, or returns null when there is none. Optional.
   final Future<GebetaNetwork?> Function()? loadNetwork;
 
@@ -158,7 +160,9 @@ class LocalAiService implements AiService {
     // A deep search takes longer than a frame, so it runs in another isolate
     // and the board keeps animating. (On the web it still runs in place.)
     final seed = random.nextInt(1 << 31);
-    return compute(_minimaxSearch, (state, config.depth, seed));
+        final job = (state, config.depth, seed);
+    if (!useIsolate) return _minimaxSearch(job);
+    return compute(_minimaxSearch, job);
   }
 }
 

@@ -2,6 +2,7 @@ analyzer:
   exclude:
     - build/**
     - web/**
+    - android/**
 linter:
   rules:
     - prefer_const_constructors
