@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flame/game.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../../engine/events.dart';

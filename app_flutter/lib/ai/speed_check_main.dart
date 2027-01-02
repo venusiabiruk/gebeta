@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:gebeta/ai/greedy.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:gebeta/ai/minimax.dart';
 import 'package:gebeta/engine/game_state.dart';

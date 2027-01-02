@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flame/game.dart';
 import 'package:flutter/foundation.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 import '../../engine/events.dart';
