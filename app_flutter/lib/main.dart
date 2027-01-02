@@ -7,9 +7,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app.dart';
 import 'services/sound_service.dart';
 import 'state/providers.dart';
+import 'ui/screens/error_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  installErrorHandlers();
   // The app is landscape only (decision S-05). Not awaited: nothing may delay
   // the first frame.
   unawaited(SystemChrome.setPreferredOrientations(const [
