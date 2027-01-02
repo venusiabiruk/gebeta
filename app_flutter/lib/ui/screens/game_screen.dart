@@ -26,7 +26,7 @@ class GameScreen extends ConsumerStatefulWidget {
 class _GameScreenState extends ConsumerState<GameScreen> {
   // Lets the Skip animation button reach into the board.
   final BoardViewController _board = BoardViewController();
-    @override
+  @override
   void initState() {
     super.initState();
     // Resume can open a game that is already over (the app was closed during
@@ -225,7 +225,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     );
   }
 
-   // Player 1 owns the left pit and player 0 owns the right pit, as on the board.
+  // Player 1 owns the left pit and player 0 owns the right pit, as on the board.
   Widget _bottomBar(GameUiState ui) {
     final playing = ui.phase != Phase.gameOver;
     // Same as the top bar: text up to 1.3, and the bar shrinks when it is

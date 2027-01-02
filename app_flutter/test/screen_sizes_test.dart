@@ -98,8 +98,8 @@ Future<void> _show(
   if (c.name == 'Splash') {
     await tester.pump(const Duration(milliseconds: 1700));
   }
- 
-   if (c.name.startsWith('Game')) {
+
+  if (c.name.startsWith('Game')) {
     // The Game screen may keep animating, so pumpAndSettle would never finish
     // (same approach as game_screen_test.dart).
     for (var i = 0; i < 5; i++) {
@@ -113,7 +113,6 @@ Future<void> _show(
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 400));
   }
-
 }
 
 void main() {

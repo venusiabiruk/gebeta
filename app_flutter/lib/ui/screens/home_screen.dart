@@ -45,88 +45,89 @@ class HomeScreen extends ConsumerWidget {
                 child: ShrinkToFit(
                   minWidth: 640,
                   child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Bob(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                'Gebeta',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .displayLarge
-                                    ?.copyWith(
-                                      fontSize: 84,
-                                      color: GebetaColors.gold,
-                                    ),
+                    children: [
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Bob(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  'Gebeta',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .displayLarge
+                                      ?.copyWith(
+                                        fontSize: 84,
+                                        color: GebetaColors.gold,
+                                      ),
+                                ),
                               ),
                             ),
-                          ),
-                          const Text(
-                            'The traditional Ethiopian seed game',
-                            style: TextStyle(
-                              fontSize: 20,
-                              color: GebetaColors.cream,
+                            const Text(
+                              'The traditional Ethiopian seed game',
+                              style: TextStyle(
+                                fontSize: 20,
+                                color: GebetaColors.cream,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
-                    SizedBox(
-                      width: 320,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (savedGame != null) ...[
+                      SizedBox(
+                        width: 320,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (savedGame != null) ...[
+                              GButton(
+                                'Resume',
+                                primary: true,
+                                shine: true,
+                                onPressed: () {
+                                  ref
+                                      .read(gameControllerProvider.notifier)
+                                      .resumeGame(savedGame);
+                                  _open(context, ref, Routes.game);
+                                },
+                              ),
+                              const SizedBox(height: 14),
+                            ],
                             GButton(
-                              'Resume',
-                              primary: true,
-                              shine: true,
+                              'Play vs Computer',
+                              primary: !hasSavedGame,
+                              shine: !hasSavedGame,
+                              onPressed: () =>
+                                  _open(context, ref, Routes.opponent),
+                            ),
+                            const SizedBox(height: 14),
+                            GButton(
+                              'Play with a Friend',
                               onPressed: () {
                                 ref
                                     .read(gameControllerProvider.notifier)
-                                    .resumeGame(savedGame);
+                                    .startGame(
+                                      const GameConfig(
+                                          mode: GameMode.twoPlayers),
+                                    );
                                 _open(context, ref, Routes.game);
                               },
                             ),
                             const SizedBox(height: 14),
+                            GButton(
+                              'How to Play',
+                              onPressed: () =>
+                                  _open(context, ref, Routes.howToPlay),
+                            ),
                           ],
-                          GButton(
-                            'Play vs Computer',
-                            primary: !hasSavedGame,
-                            shine: !hasSavedGame,
-                            onPressed: () =>
-                                _open(context, ref, Routes.opponent),
-                          ),
-                          const SizedBox(height: 14),
-                          GButton(
-                            'Play with a Friend',
-                            onPressed: () {
-                              ref
-                                  .read(gameControllerProvider.notifier)
-                                  .startGame(
-                                    const GameConfig(mode: GameMode.twoPlayers),
-                                  );
-                              _open(context, ref, Routes.game);
-                            },
-                          ),
-                          const SizedBox(height: 14),
-                          GButton(
-                            'How to Play',
-                            onPressed: () =>
-                                _open(context, ref, Routes.howToPlay),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
                 ),
               ),
             ],
