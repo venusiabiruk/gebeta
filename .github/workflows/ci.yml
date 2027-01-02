@@ -67,7 +67,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-           - run: dart format --output=none --set-exit-if-changed .
+      - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze
 
   # Crosscheck: Python writes 10,000 random cases and a Dart test replays them.
