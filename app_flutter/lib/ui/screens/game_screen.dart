@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -25,7 +24,7 @@ class GameScreen extends ConsumerStatefulWidget {
 class _GameScreenState extends ConsumerState<GameScreen> {
   // Lets the Skip animation button reach into the board.
   final BoardViewController _board = BoardViewController();
-    @override
+  @override
   void initState() {
     super.initState();
     // Resume can open a game that is already over (the app was closed during
@@ -146,7 +145,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           const Spacer(),
           SegmentedButton<AnimationSpeed>(
             showSelectedIcon: false,
-                        style: const ButtonStyle(
+            style: const ButtonStyle(
               visualDensity: VisualDensity(horizontal: -2),
             ),
             segments: const [

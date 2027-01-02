@@ -24,8 +24,8 @@ class StatsData {
   int twoPlayerCount(Outcome outcome) => twoPlayer[outcome] ?? 0;
 
   /// Two-player games played.
-  int get twoPlayerGames => Outcome.values
-      .fold(0, (sum, outcome) => sum + twoPlayerCount(outcome));
+  int get twoPlayerGames =>
+      Outcome.values.fold(0, (sum, outcome) => sum + twoPlayerCount(outcome));
 
   factory StatsData.fromJson(Map<String, dynamic> json) {
     final counts = <Level, Map<Outcome, int>>{};

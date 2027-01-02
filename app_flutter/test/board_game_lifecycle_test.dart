@@ -142,7 +142,7 @@ void main() {
     expect(game.paused, false);
   });
 
-    testWidgets(
+  testWidgets(
       'with pulseGlow off, a board waiting for a tap lets '
       'pumpAndSettle finish', (tester) async {
     final game = BoardGame()..pulseGlow = false;

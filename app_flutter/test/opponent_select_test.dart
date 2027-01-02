@@ -63,7 +63,7 @@ Future<ProviderContainer> openOpponentScreen(WidgetTester tester) async {
   // Wait for the splash screen to finish.
   await tester.pump(const Duration(milliseconds: 1800));
   await tester.settle();
-   // Temporary debugging output.
+  // Temporary debugging output.
 
   // Navigate to opponent selection.
   await tester.tap(find.text('Play vs Computer'));

@@ -10,6 +10,7 @@ import 'package:gebeta/ui/screens/game_screen.dart';
 import 'package:gebeta/ui/screens/routes.dart';
 import 'package:gebeta/ui/screens/settings_screen.dart';
 import 'package:gebeta/state/fakes.dart';
+
 const twoPlayers = GameConfig(mode: GameMode.twoPlayers);
 
 /// Pump frames for a while without waiting for endless animations to stop.

@@ -196,7 +196,7 @@ void main() {
     });
   });
 
-    group('holeRadius and pitSize', () {
+  group('holeRadius and pitSize', () {
     test(
       'holes are round, do not touch each other and scale with the size',
       () {

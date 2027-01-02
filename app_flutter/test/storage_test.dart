@@ -1,4 +1,4 @@
-import 'dart:convert'; 
+import 'dart:convert';
 // U3-02: the three stores, on top of a mocked shared_preferences.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -79,7 +79,7 @@ void main() {
         expect(preferences.containsKey(savedKey), false);
       });
     }
-        final impossible = <String, void Function(Map<String, dynamic>)>{
+    final impossible = <String, void Function(Map<String, dynamic>)>{
       'a missing hole': (j) => (j['state']['holes'] as List).removeLast(),
       'negative seeds': (j) {
         j['state']['holes'][0] = -1;

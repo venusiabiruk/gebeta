@@ -118,6 +118,7 @@ class SharedPreferencesSavedGameStore implements SavedGameStore {
     }
     return true;
   }
+
   @override
   Future<void> clear() async {
     final preferences = await _preferences;

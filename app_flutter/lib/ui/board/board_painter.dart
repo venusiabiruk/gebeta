@@ -314,6 +314,7 @@ void paintHolePill(
     palette,
   );
 }
+
 /// A capture pit: a tall slot holding up to 30 pebbles (the count of the pit is
 /// shown in the score box of the game screen).
 void paintPit(

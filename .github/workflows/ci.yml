@@ -67,8 +67,8 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      # The guide says "no warnings". Drop --no-fatal-infos to be stricter.
-      - run: flutter analyze --no-fatal-infos
+           - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze
 
   # Crosscheck: Python writes 10,000 random cases and a Dart test replays them.
   # Turn this on once the generator script and the Dart replay test exist,

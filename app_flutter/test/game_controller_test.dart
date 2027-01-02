@@ -465,7 +465,7 @@ void main() {
     });
   });
 
-    group('leaving', () {
+  group('leaving', () {
     test('leaveGame goes idle but keeps the saved game', () async {
       final saved = RecordingSavedGameStore();
       final container = makeContainer(saved: saved);

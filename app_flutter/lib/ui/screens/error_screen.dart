@@ -42,7 +42,7 @@ class ErrorScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // No theme or Directionality is assumed: this can replace any widget.
-    return  Directionality(
+    return Directionality(
       textDirection: TextDirection.ltr,
       child: LimitedBox(
         maxWidth: 400,
@@ -50,7 +50,7 @@ class ErrorScreen extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _goHome,
-          child: ColoredBox(
+          child: const ColoredBox(
             color: GebetaColors.woodDark,
             child: Center(
               child: FittedBox(

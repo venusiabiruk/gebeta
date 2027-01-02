@@ -6,6 +6,7 @@ import 'package:gebeta/ui/board/board_view.dart';
 import 'package:gebeta/state/fakes.dart';
 import 'package:gebeta/state/providers.dart';
 import 'settle.dart';
+
 void main() {
   testWidgets('splash opens home, and home reaches the other screens',
       (tester) async {
