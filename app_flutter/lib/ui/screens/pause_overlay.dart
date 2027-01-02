@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-
 import '../../state/providers.dart';
 
 import 'routes.dart';
+import 'shrink_to_fit.dart';
 import 'widgets.dart';
 
 /// The pause menu: Resume, Restart, Settings, Quit to Home.
@@ -22,74 +22,82 @@ Future<void> showPauseOverlay(BuildContext context, WidgetRef ref) {
         padding: const EdgeInsets.all(24),
         child: SizedBox(
           width: 460,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('Paused',
-                  style: Theme.of(dialogContext).textTheme.headlineMedium),
-              const SizedBox(height: 16),
+          // Too tall for a small screen or large text? Shrink instead of
+          // overflowing (NFR-09).
+          child: ShrinkToFit(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Paused',
+                    style: Theme.of(dialogContext).textTheme.headlineMedium),
+                const SizedBox(height: 16),
 
-              // Resume and Restart
-              Row(
-                children: [
-                  Expanded(
-                    child: GButton(
-                      'Resume',
-                      primary: true,
-                      onPressed: () {
-                        Navigator.of(dialogContext).pop();
-                      },
+                // Resume and Restart
+                Row(
+                  children: [
+                    Expanded(
+                      child: GButton(
+                        'Resume',
+                        primary: true,
+                        onPressed: () {
+                          Navigator.of(dialogContext).pop();
+                        },
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: GButton(
-                      'Restart',
-                      onPressed: () {
-                        // Same settings, a new game.
-                        ref.read(gameControllerProvider.notifier).restartGame();
-                        Navigator.of(dialogContext).pop();
-                      },
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: GButton(
+                        'Restart',
+                        onPressed: () {
+                          // Same settings, a new game.
+                          ref
+                              .read(gameControllerProvider.notifier)
+                              .restartGame();
+                          Navigator.of(dialogContext).pop();
+                        },
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
 
-              const SizedBox(height: 12),
+                const SizedBox(height: 12),
 
-              // Settings and Quit
-              Row(
-                children: [
-                  Expanded(
-                    child: GButton(
-                      'Settings',
-                      // The menu stays open underneath, so Back returns to it.
-                      onPressed: () => Navigator.of(dialogContext)
-                          .pushNamed(Routes.settings),
+                // Settings and Quit
+                Row(
+                  children: [
+                    Expanded(
+                      child: GButton(
+                        'Settings',
+                        // The menu stays open underneath, so Back returns to it.
+                        onPressed: () => Navigator.of(dialogContext)
+                            .pushNamed(Routes.settings),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: GButton(
-                      'Quit to Home',
-                      onPressed: () async {
-                        final controller =
-                            ref.read(gameControllerProvider.notifier);
-                        final leave = await showLeaveGameDialog(dialogContext);
-                        if (leave != true) return;
-                        if (!dialogContext.mounted || !context.mounted) return;
-                        Navigator.of(dialogContext).pop(); // close the menu
-                        controller.leaveGame();
-                        Navigator.of(context).pushNamedAndRemoveUntil(
-                          Routes.home,
-                          (route) => false,
-                        );
-                      },
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: GButton(
+                        'Quit to Home',
+                        onPressed: () async {
+                          final controller =
+                              ref.read(gameControllerProvider.notifier);
+                          final leave =
+                              await showLeaveGameDialog(dialogContext);
+                          if (leave != true) return;
+                          if (!dialogContext.mounted || !context.mounted)
+                            return;
+                          Navigator.of(dialogContext).pop(); // close the menu
+                          controller.leaveGame();
+                          Navigator.of(context).pushNamedAndRemoveUntil(
+                            Routes.home,
+                            (route) => false,
+                          );
+                        },
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -12,6 +12,7 @@ import '../board/board_view.dart';
 import 'palette.dart';
 import 'pause_overlay.dart';
 import 'routes.dart';
+import 'shrink_to_fit.dart';
 import 'widgets.dart';
 
 /// The game: the board in the middle, controls on top, pit totals underneath.
@@ -25,7 +26,7 @@ class GameScreen extends ConsumerStatefulWidget {
 class _GameScreenState extends ConsumerState<GameScreen> {
   // Lets the Skip animation button reach into the board.
   final BoardViewController _board = BoardViewController();
-    @override
+  @override
   void initState() {
     super.initState();
     // Resume can open a game that is already over (the app was closed during
@@ -134,56 +135,70 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   Widget _topBar(SettingsValues settings) {
     final settingsNotifier = ref.read(settingsProvider.notifier);
-    return SizedBox(
-      height: 52,
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'Back',
-            onPressed: _confirmLeave,
-            icon: const Icon(Icons.arrow_back),
-          ),
-          const Spacer(),
-          SegmentedButton<AnimationSpeed>(
-            showSelectedIcon: false,
-                        style: const ButtonStyle(
-              visualDensity: VisualDensity(horizontal: -2),
+    // Bar text grows with the phone's text size only up to 1.3, and the middle
+    // part shrinks when it does not fit (NFR-09).
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: SizedBox(
+        height: 52,
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: 'Back',
+              onPressed: _confirmLeave,
+              icon: const Icon(Icons.arrow_back),
             ),
-            segments: const [
-              ButtonSegment<AnimationSpeed>(
-                value: AnimationSpeed.slow,
-                label: Text('Slow'),
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SegmentedButton<AnimationSpeed>(
+                      showSelectedIcon: false,
+                      style: const ButtonStyle(
+                        visualDensity: VisualDensity(horizontal: -2),
+                      ),
+                      segments: const [
+                        ButtonSegment<AnimationSpeed>(
+                          value: AnimationSpeed.slow,
+                          label: Text('Slow'),
+                        ),
+                        ButtonSegment<AnimationSpeed>(
+                          value: AnimationSpeed.normal,
+                          label: Text('Normal'),
+                        ),
+                        ButtonSegment<AnimationSpeed>(
+                          value: AnimationSpeed.fast,
+                          label: Text('Fast'),
+                        ),
+                      ],
+                      selected: {settings.speed},
+                      onSelectionChanged: (choice) =>
+                          settingsNotifier.setSpeed(choice.first),
+                    ),
+                    const SizedBox(width: 10),
+                    OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: GebetaColors.cream,
+                        side: const BorderSide(
+                            color: GebetaColors.gold, width: 2),
+                        shape: const StadiumBorder(),
+                      ),
+                      onPressed: _board.skip,
+                      child: const Text('Skip animation'),
+                    ),
+                  ],
+                ),
               ),
-              ButtonSegment<AnimationSpeed>(
-                value: AnimationSpeed.normal,
-                label: Text('Normal'),
-              ),
-              ButtonSegment<AnimationSpeed>(
-                value: AnimationSpeed.fast,
-                label: Text('Fast'),
-              ),
-            ],
-            selected: {settings.speed},
-            onSelectionChanged: (choice) =>
-                settingsNotifier.setSpeed(choice.first),
-          ),
-          const SizedBox(width: 10),
-          OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: GebetaColors.cream,
-              side: const BorderSide(color: GebetaColors.gold, width: 2),
-              shape: const StadiumBorder(),
             ),
-            onPressed: _board.skip,
-            child: const Text('Skip animation'),
-          ),
-          const Spacer(),
-          IconButton(
-            tooltip: 'Pause',
-            onPressed: _pause,
-            icon: const Icon(Icons.pause),
-          ),
-        ],
+            IconButton(
+              tooltip: 'Pause',
+              onPressed: _pause,
+              icon: const Icon(Icons.pause),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -213,27 +228,37 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   // Player 1 owns the left pit and player 0 owns the right pit, as on the board.
   Widget _bottomBar(GameUiState ui) {
     final playing = ui.phase != Phase.gameOver;
-    return Row(
-      children: [
-        _scoreCard(
-            _nameOf(1, ui), ui.game.pits[1], playing && ui.game.player == 1),
-        Expanded(
-          child: Center(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-              decoration: BoxDecoration(
-                color: GebetaColors.panel,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: const Color(0x99FFC878), width: 2),
+    // Same as the top bar: text up to 1.3, and the bar shrinks when it is
+    // wider than the screen (NFR-09).
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: ShrinkToFit(
+        minWidth: 760,
+        child: Row(
+          children: [
+            _scoreCard(_nameOf(1, ui), ui.game.pits[1],
+                playing && ui.game.player == 1),
+            Expanded(
+              child: Center(
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: GebetaColors.panel,
+                    borderRadius: BorderRadius.circular(999),
+                    border:
+                        Border.all(color: const Color(0x99FFC878), width: 2),
+                  ),
+                  child: Text(_statusText(ui),
+                      style: const TextStyle(fontSize: 16)),
+                ),
               ),
-              child:
-                  Text(_statusText(ui), style: const TextStyle(fontSize: 16)),
             ),
-          ),
+            _scoreCard(_nameOf(0, ui), ui.game.pits[0],
+                playing && ui.game.player == 0),
+          ],
         ),
-        _scoreCard(
-            _nameOf(0, ui), ui.game.pits[0], playing && ui.game.player == 0),
-      ],
+      ),
     );
   }
 

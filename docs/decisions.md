@@ -31,3 +31,4 @@
 | Master | 20.7 | 17.7 |
 
 Minimax runs in another isolate (PR #150). No time or iteration limit: the slowest move measured so far, 86.6 ms at depth 8 on a Galaxy S7 Edge (2026-12-20, release build), is far below 3 s. Phone check: Pause worked while the computer was thinking; Skip and Restart worked. Pause does not stop the seed animation (separate issue).
+2027-01-02 - Layout (NFR-09, #130): menus and the game bars shrink to fit instead of overflowing (ShrinkToFit in lib/ui/screens/shrink_to_fit.dart); bar text in the Game screen is capped at 1.3x. Tested at 640x360, 844x390, 1024x480 and 1280x800, text 1.0 / 1.3 / 2.0, and with a notch (test/screen_sizes_test.dart). Trade-off: at large text on small screens the menu text is scaled down instead of growing.
