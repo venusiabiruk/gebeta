@@ -26,6 +26,15 @@ class GameScreen extends ConsumerStatefulWidget {
 class _GameScreenState extends ConsumerState<GameScreen> {
   // Lets the Skip animation button reach into the board.
   final BoardViewController _board = BoardViewController();
+    @override
+  void initState() {
+    super.initState();
+    // Resume can open a game that is already over (the app was closed during
+    // the last move). The listener in build only sees changes, so check here.
+    if (ref.read(gameControllerProvider).phase == Phase.gameOver) {
+      _showResultSoon();
+    }
+  }
 
   /// Back button: ask first, then abandon the game and go home.
   Future<void> _confirmLeave() async {

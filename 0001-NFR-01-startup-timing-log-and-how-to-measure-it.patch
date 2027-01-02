@@ -1,0 +1,113 @@
+From 350d625d7da241d4127aa2bfb36565928ee40bbf Mon Sep 17 00:00:00 2001
+From: helper <h@x>
+Date: Wed, 16 Dec 2026 14:30:12 +0300
+Subject: [PATCH] NFR-01: startup timing log and how to measure it
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0126Nxrme1dBVkishPD5piHA
+---
+ app_flutter/lib/main.dart                     |  9 ++++++++-
+ app_flutter/lib/startup_timer.dart            | 13 +++++++++++++
+ app_flutter/lib/ui/screens/splash_screen.dart |  3 +++
+ docs/decisions.md                             | 12 ++++++++++++
+ 4 files changed, 36 insertions(+), 1 deletion(-)
+ create mode 100644 app_flutter/lib/startup_timer.dart
+
+diff --git a/app_flutter/lib/main.dart b/app_flutter/lib/main.dart
+index 88da9cd..e6f006b 100644
+--- a/app_flutter/lib/main.dart
++++ b/app_flutter/lib/main.dart
+@@ -6,16 +6,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
+ 
+ import 'app.dart';
+ import 'services/sound_service.dart';
++import 'startup_timer.dart';
+ import 'state/providers.dart';
+ 
+ Future<void> main() async {
++  appStartup.start();
+   WidgetsFlutterBinding.ensureInitialized();
+   // The app is landscape only (decision S-05).
+   await SystemChrome.setPreferredOrientations(const [
+     DeviceOrientation.landscapeLeft,
+     DeviceOrientation.landscapeRight,
+   ]);
+-  // TODO(U2): load SettingsStore and call AiService.init() behind the splash screen.
++  // Slow work (the AI service, the settings) is loaded by the splash screen,
++  // after the first frame, never before runApp (NFR-01).
+   final sound = GameSoundService();
+   unawaited(sound.init()); // the app does not wait for the sounds
+   runApp(
+@@ -24,4 +27,8 @@ Future<void> main() async {
+       child: const GebetaApp(),
+     ),
+   );
++  // Runs after the first frame (the splash screen) has been drawn.
++  WidgetsBinding.instance.addPostFrameCallback(
++    (_) => markStartup('first frame drawn (splash screen)'),
++  );
+ }
+diff --git a/app_flutter/lib/startup_timer.dart b/app_flutter/lib/startup_timer.dart
+new file mode 100644
+index 0000000..b1d1396
+--- /dev/null
++++ b/app_flutter/lib/startup_timer.dart
+@@ -0,0 +1,13 @@
++import 'package:flutter/foundation.dart';
++
++/// Measures how long the app takes to start (NFR-01). It prints lines that
++/// begin with "STARTUP" so they are easy to find in the `flutter run` console
++/// or in `adb logcat | grep STARTUP`. The times are milliseconds since main()
++/// began; the time before main() (the engine starting) is in
++/// build/start_up_info.json when you run with --trace-startup.
++final Stopwatch appStartup = Stopwatch();
++
++void markStartup(String label) {
++  if (!appStartup.isRunning) return;
++  debugPrint('STARTUP ${appStartup.elapsedMilliseconds} ms  $label');
++}
+diff --git a/app_flutter/lib/ui/screens/splash_screen.dart b/app_flutter/lib/ui/screens/splash_screen.dart
+index 9f9ecff..12b7e96 100644
+--- a/app_flutter/lib/ui/screens/splash_screen.dart
++++ b/app_flutter/lib/ui/screens/splash_screen.dart
+@@ -1,5 +1,6 @@
+ import 'package:flutter/material.dart';
+ import 'package:flutter_riverpod/flutter_riverpod.dart';
++import '../../startup_timer.dart';
+ import '../../state/settings_state.dart';
+ import '../../state/providers.dart';
+ import 'palette.dart';
+@@ -36,8 +37,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
+     } catch (e) {
+       debugPrint('Settings failed to load, the defaults are used: $e');
+     }
++    markStartup('AI service and settings loaded');
+     await minimumTime;
+     if (!mounted) return;
++    markStartup('going to the home screen');
+     Navigator.of(context).pushReplacementNamed(Routes.home);
+   }
+ 
+diff --git a/docs/decisions.md b/docs/decisions.md
+index ddbd284..9cc9646 100644
+--- a/docs/decisions.md
++++ b/docs/decisions.md
+@@ -13,3 +13,15 @@
+ 2026-11-20 - Out of scope for v1: other languages and language picker, hints, undo, pass-the-phone screen.
+ 2026-11-20 - Rules Spec items all marked Frozen (docs/rules_spec.md, I-03).
+ 2026-12-12 - Level marks (S-08, python3 engine_python/ai/evaluate.py --levels, 400 games each, levels as configFor): Novice greedy~50 beats random 77.9% (need 70, ok); Amateur minimax:4~10 beats Novice 96.5% (need 90, ok); Master minimax:8 beats Amateur 89.2% (need 90, short; 90.2% with seed 1000). Speed on a cheap phone: not measured yet (A1-05).
++
++2026-12-16 - Startup time (NFR-01): the app must draw its first frame (the splash screen) in under 2 s on a mid-range Android phone, measured in a profile build. Slow work (AiService.init, settings) runs behind the splash screen, never before runApp. The splash stays at least 1.5 s on purpose, so "home screen shown" is at least 1.5 s; the number to judge is the first frame.
++
++### How to measure startup (anyone can repeat this)
++1. Plug in the phone (USB debugging on). Use a profile build, never debug: `cd app_flutter && flutter run --profile -d <device id from flutter devices>`.
++2. Console lines starting with `STARTUP` show milliseconds since main() began: first frame drawn, AI service and settings loaded, going to the home screen. (After the app is installed: `adb logcat | grep STARTUP`.)
++3. For the time before main() too: `flutter run --profile --trace-startup`, quit the app, then open `build/start_up_info.json`. `timeToFirstFrameMicros` / 1000 is the time to the first frame in ms.
++4. Do it 5 times, each from a fully closed app (swipe it away), and write down the median.
++
++| Date | Phone (model, Android) | Flutter version | timeToFirstFrame (ms, median of 5) | STARTUP: AI+settings loaded (ms) | Notes |
++|---|---|---|---|---|---|
++| (not measured yet) | | | | | |
+-- 
+2.43.0
+

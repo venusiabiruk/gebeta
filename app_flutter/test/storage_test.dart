@@ -1,3 +1,4 @@
+import 'dart:convert'; 
 // U3-02: the three stores, on top of a mocked shared_preferences.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -71,6 +72,33 @@ void main() {
     for (final entry in unreadable.entries) {
       test('${entry.key} gives null and is cleared', () async {
         SharedPreferences.setMockInitialValues({savedKey: entry.value});
+
+        expect(await savedStore().load(), isNull);
+
+        final preferences = await SharedPreferences.getInstance();
+        expect(preferences.containsKey(savedKey), false);
+      });
+    }
+        final impossible = <String, void Function(Map<String, dynamic>)>{
+      'a missing hole': (j) => (j['state']['holes'] as List).removeLast(),
+      'negative seeds': (j) {
+        j['state']['holes'][0] = -1;
+        j['state']['holes'][1] = 13;
+      },
+      'too many seeds': (j) => j['state']['holes'][0] = 1000,
+      'an unknown player': (j) => j['state']['player'] = 2,
+      'negative turns': (j) => j['state']['turns'] = -1,
+      'an unknown first player': (j) => j['nextFirstPlayer'] = 2,
+      'an unknown level': (j) => j['level'] = 'expert',
+      'a computer game with no level': (j) => j['level'] = null,
+      'a computer game with no human': (j) => j['humanPlayer'] = null,
+    };
+    for (final entry in impossible.entries) {
+      test('${entry.key} gives null and is cleared', () async {
+        final json =
+            jsonDecode(jsonEncode(snapshot().toJson())) as Map<String, dynamic>;
+        entry.value(json);
+        SharedPreferences.setMockInitialValues({savedKey: jsonEncode(json)});
 
         expect(await savedStore().load(), isNull);
 

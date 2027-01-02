@@ -107,6 +107,29 @@ void paintHole(
     );
   }
 
+  paintHoleRings(
+    canvas,
+    center,
+    radius,
+    palette,
+    tappable: tappable,
+    landing: landing,
+    pulse: pulse,
+    spin: spin,
+  );
+}
+
+/// The highlight rings of a hole: the part of [paintHole] that moves.
+void paintHoleRings(
+  Canvas canvas,
+  Offset center,
+  double radius,
+  BoardPalette palette, {
+  bool tappable = false,
+  bool landing = false,
+  double pulse = 0,
+  double spin = 0,
+}) {
   if (tappable) {
     // A soft glow behind the ring, a little stronger at the top of the pulse.
     canvas.drawCircle(
@@ -268,6 +291,7 @@ void paintPill(
       ..color = palette.ring.withValues(alpha: 0.25),
   );
   label.paint(canvas, center - Offset(label.width / 2, label.height / 2));
+  label.dispose();
 }
 
 /// The count pill of a hole, outside the hole: above it for the top row

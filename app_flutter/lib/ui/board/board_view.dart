@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 
 import 'package:flame/game.dart';
@@ -208,6 +209,23 @@ class _BoardViewState extends State<BoardView> {
     });
   }
 
+  /// The invisible tap area of a hole: never smaller than 48 x 48 dp.
+  Widget _tapArea(int hole, Size size, double radius) {
+    final side = math.max(radius * 2, 48.0);
+    final center = holeCenter(hole, size, flip: widget.flipForPlayerOne);
+    return Positioned(
+      left: center.dx - side / 2,
+      top: center.dy - side / 2,
+      width: side,
+      height: side,
+      child: GestureDetector(
+        key: ValueKey('hole-$hole'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => widget.onHoleTap(hole),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final playing = widget.events != null;
@@ -226,28 +244,7 @@ class _BoardViewState extends State<BoardView> {
               child: Stack(
                 children: [
                   Positioned.fill(child: GameWidget(game: _game)),
-                  for (final hole in tappable)
-                    Positioned(
-                      left: holeCenter(
-                            hole,
-                            size,
-                            flip: widget.flipForPlayerOne,
-                          ).dx -
-                          radius,
-                      top: holeCenter(
-                            hole,
-                            size,
-                            flip: widget.flipForPlayerOne,
-                          ).dy -
-                          radius,
-                      width: radius * 2,
-                      height: radius * 2,
-                      child: GestureDetector(
-                        key: ValueKey('hole-$hole'),
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => widget.onHoleTap(hole),
-                      ),
-                    ),
+                  for (final hole in tappable) _tapArea(hole, size, radius),
                 ],
               ),
             );
