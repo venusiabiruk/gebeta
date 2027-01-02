@@ -1,5 +1,5 @@
 import '../engine/engine.dart';
-import 'package:gebeta/ai/levels.dart';  
+import 'package:gebeta/ai/levels.dart';
 
 enum GameMode { twoPlayers, vsAi }
 

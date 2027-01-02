@@ -15,7 +15,8 @@ void main() {
     () {
       final data = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
       if (data['version'] != 1) {
-        throw StateError('crosscheck.json version ${data['version']}, runner knows 1');
+        throw StateError(
+            'crosscheck.json version ${data['version']}, runner knows 1');
       }
       final cases = (data['cases'] as List).cast<Map<String, dynamic>>();
       final problems = <String>[];
@@ -59,8 +60,11 @@ void main() {
       }
 
       expect(problems, isEmpty,
-          reason: '${problems.length} mismatches, first: ${problems.take(20).toList()}');
+          reason:
+              '${problems.length} mismatches, first: ${problems.take(20).toList()}');
     },
-    skip: missing ? 'tests/crosscheck.json not generated (run make_crosscheck.py)' : false,
+    skip: missing
+        ? 'tests/crosscheck.json not generated (run make_crosscheck.py)'
+        : false,
   );
 }

@@ -40,7 +40,6 @@ class GameController extends Notifier<GameUiState> {
     unawaited(_begin(config));
   }
 
-  
   /// Restart the same game with the same starting player and configuration.
   void restartGame() {
     final config = state.config;
@@ -96,7 +95,6 @@ class GameController extends Notifier<GameUiState> {
 
   /// Continue a saved game. It shows the saved position at once, no animation.
   void resumeGame(GameSnapshot snapshot) {
-    
     _gameId++;
     final id = _gameId;
     _heldAiMove = null;
@@ -257,6 +255,7 @@ class GameController extends Notifier<GameUiState> {
       }
     }
   }
+
   /// Back to idle, but the saved game is kept so Home can offer Resume.
   /// A late AI answer is ignored, like after abandonGame.
   void leaveGame() {
@@ -264,6 +263,7 @@ class GameController extends Notifier<GameUiState> {
     _heldAiMove = null;
     state = GameUiState.initial();
   }
+
   /// Back to idle and the saved game is deleted.
   void abandonGame() {
     _gameId++; // any AI answer still on its way is now ignored

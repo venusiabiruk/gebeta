@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-// Where the pebbles of a hole or a pit are drawn 
+// Where the pebbles of a hole or a pit are drawn
 //
 // Pure Dart with no Flutter import, so it is unit tested without a screen.
 // Positions are in a unit disc: the center of the hole is (0, 0) and its edge

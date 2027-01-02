@@ -129,10 +129,10 @@ class _ShineState extends State<Shine> with SingleTickerProviderStateMixin {
                   final t = _controller.value / 0.35;
                   return Align(
                     alignment: Alignment(-1.6 + 3.2 * t, 0),
-                    child: FractionallySizedBox(
+                    child: const FractionallySizedBox(
                       widthFactor: 0.3,
                       heightFactor: 1,
-                      child: const DecoratedBox(
+                      child: DecoratedBox(
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             colors: [

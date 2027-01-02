@@ -165,6 +165,7 @@ class BoardGame extends FlameGame {
   /// and no hole pulses. The dashed landing ring is drawn still.
   bool get isIdle =>
       _ready && _player == null && (_tappable.isEmpty || !_pulseGlow);
+
   /// True while the game loop is stopped because the board is idle (not
   /// because the app is in the background).
   bool get isIdlePaused => _idlePaused;

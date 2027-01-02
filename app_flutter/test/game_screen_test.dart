@@ -13,7 +13,7 @@ import 'package:gebeta/ui/board/board_view.dart';
 import 'package:gebeta/ui/screens/game_screen.dart';
 import 'package:gebeta/ui/screens/result_screen.dart';
 import 'package:gebeta/ui/screens/routes.dart';
-import 'package:gebeta/ai/levels.dart'; 
+import 'package:gebeta/ai/levels.dart';
 
 const twoPlayers = GameConfig(mode: GameMode.twoPlayers);
 const vsNovice = GameConfig(

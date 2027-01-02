@@ -23,7 +23,8 @@ Future<void> pumpUntil(WidgetTester tester, bool Function() done) async {
 }
 
 void main() {
-  testWidgets('only the legal holes can be tapped, and they report their number',
+  testWidgets(
+      'only the legal holes can be tapped, and they report their number',
       (tester) async {
     final tapped = <int>[];
     await tester.pumpWidget(

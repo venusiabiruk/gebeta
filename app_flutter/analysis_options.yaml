@@ -3,6 +3,9 @@ analyzer:
     - build/**
     - web/**
     - android/**
+    - ios/**
+  errors:
+    deprecated_member_use: ignore
 linter:
   rules:
     - prefer_const_constructors
