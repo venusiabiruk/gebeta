@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../state/providers.dart';
 
 import 'routes.dart';
+import 'shrink_to_fit.dart';
 import 'widgets.dart';
 
 /// The pause menu: Resume, Restart, Settings, Quit to Home.
@@ -22,7 +23,10 @@ Future<void> showPauseOverlay(BuildContext context, WidgetRef ref) {
         padding: const EdgeInsets.all(24),
         child: SizedBox(
           width: 460,
-          child: Column(
+          // Too tall for a small screen or large text? Shrink instead of
+          // overflowing (NFR-09).
+          child: ShrinkToFit(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text('Paused',
@@ -94,6 +98,7 @@ Future<void> showPauseOverlay(BuildContext context, WidgetRef ref) {
         ),
       ),
     ),
+  ),
   );
 }
 

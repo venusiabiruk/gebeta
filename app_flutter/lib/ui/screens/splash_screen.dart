@@ -4,6 +4,7 @@ import '../../state/settings_state.dart';
 import '../../state/providers.dart';
 import 'palette.dart';
 import 'routes.dart';
+import 'shrink_to_fit.dart';
 import 'widgets.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -49,7 +50,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     return Scaffold(
       body: WoodBackground(
         child: Center(
-          child: Column(
+          child: ShrinkToFit(
+            child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Bob(
@@ -87,14 +89,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),
+                      ),
                     ),
-                  ),
                 ),
               ),
+            
             ],
           ),
         ),
       ),
+    ),
     );
   }
 }

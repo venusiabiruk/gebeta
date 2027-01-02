@@ -5,6 +5,7 @@ import '../../state/game_ui_state.dart';
 import '../../state/providers.dart';
 import 'palette.dart';
 import 'routes.dart';
+import 'shrink_to_fit.dart';
 import 'widgets.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -41,7 +42,9 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
               Expanded(
-                child: Row(
+                child: ShrinkToFit(
+                  minWidth: 640,
+                  child: Row(
                   children: [
                     Expanded(
                       child: Column(
@@ -49,15 +52,19 @@ class HomeScreen extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Bob(
-                            child: Text(
-                              'Gebeta',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .displayLarge
-                                  ?.copyWith(
-                                    fontSize: 84,
-                                    color: GebetaColors.gold,
-                                  ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                'Gebeta',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .displayLarge
+                                    ?.copyWith(
+                                      fontSize: 84,
+                                      color: GebetaColors.gold,
+                                    ),
+                              ),
                             ),
                           ),
                           const Text(
@@ -119,6 +126,7 @@ class HomeScreen extends ConsumerWidget {
                       ),
                     ),
                   ],
+                ),
                 ),
               ),
             ],

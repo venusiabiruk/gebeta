@@ -6,6 +6,7 @@ import '../../state/game_ui_state.dart';
 import '../../state/providers.dart';
 import 'palette.dart';
 import 'routes.dart';
+import 'shrink_to_fit.dart';
 import 'widgets.dart';
 
 class _Opponent {
@@ -75,52 +76,75 @@ class _OpponentSelectScreenState extends ConsumerState<OpponentSelectScreen> {
     );
   }
 
-  /// Back button, title, and the "who goes first" choice.
+  /// Back button, title, and the "who goes first" choice. The choice gets the
+  /// space it needs first and shrinks only when even that is not enough. The
+  /// title gets what is left and shrinks too (NFR-09).
   Widget _header(BuildContext context) {
     return SizedBox(
       height: 72,
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: 'Back',
-            onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.arrow_back),
-          ),
-          Expanded(
-            child: Text(
-              'Choose your opponent',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.end,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Keep 48 for the back button and at least 40 for the title.
+          final room = constraints.maxWidth - 88;
+          final maxChoiceWidth = room > 0 ? room : 0.0;
+          return Row(
             children: [
-              const Text(
-                'Who goes first? Take turns is recommended.',
-                style: TextStyle(fontSize: 12),
+              IconButton(
+                tooltip: 'Back',
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: const Icon(Icons.arrow_back),
               ),
-              const SizedBox(height: 4),
-              SegmentedButton<FirstMove>(
-                showSelectedIcon: false,
-                style: const ButtonStyle(
-                  visualDensity: VisualDensity(horizontal: -2),
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'Choose your opponent',
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
                 ),
-                segments: const [
-                  ButtonSegment(
-                      value: FirstMove.alternate, label: Text('Take turns')),
-                  ButtonSegment(value: FirstMove.human, label: Text('I start')),
-                  ButtonSegment(
-                      value: FirstMove.ai, label: Text('Computer starts')),
-                ],
-                selected: {_firstMove},
-                onSelectionChanged: (choice) {
-                  setState(() => _firstMove = choice.first);
-                },
+              ),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: maxChoiceWidth),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Text(
+                        'Who goes first? Take turns is recommended.',
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      const SizedBox(height: 4),
+                      SegmentedButton<FirstMove>(
+                        showSelectedIcon: false,
+                        style: const ButtonStyle(
+                          visualDensity: VisualDensity(horizontal: -2),
+                        ),
+                        segments: const [
+                          ButtonSegment(
+                              value: FirstMove.alternate,
+                              label: Text('Take turns')),
+                          ButtonSegment(
+                              value: FirstMove.human, label: Text('I start')),
+                          ButtonSegment(
+                              value: FirstMove.ai,
+                              label: Text('Computer starts')),
+                        ],
+                        selected: {_firstMove},
+                        onSelectionChanged: (choice) {
+                          setState(() => _firstMove = choice.first);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -144,38 +168,45 @@ class _OpponentSelectScreenState extends ConsumerState<OpponentSelectScreen> {
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(opponent.name,
-                        style: Theme.of(context).textTheme.headlineMedium),
-                    const SizedBox(height: 6),
-                    Text(opponent.description,
-                        style: const TextStyle(fontSize: 16)),
-                    const Spacer(),
-                    const Text('DIFFICULTY',
-                        style: TextStyle(fontSize: 13, letterSpacing: 1)),
-                    const SizedBox(height: 6),
-                    Container(
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: GebetaColors.panel,
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: FractionallySizedBox(
-                          widthFactor: opponent.strength,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: GebetaColors.gold,
-                              borderRadius: BorderRadius.circular(4),
+                // Too much text for a small card? Shrink it instead of
+                // overflowing (NFR-09).
+                child: ShrinkToFit(
+                  minWidth: 180,
+                  fillHeight: true,
+                  alignment: Alignment.topLeft,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(opponent.name,
+                          style: Theme.of(context).textTheme.headlineMedium),
+                      const SizedBox(height: 6),
+                      Text(opponent.description,
+                          style: const TextStyle(fontSize: 16)),
+                      const Spacer(),
+                      const Text('DIFFICULTY',
+                          style: TextStyle(fontSize: 13, letterSpacing: 1)),
+                      const SizedBox(height: 6),
+                      Container(
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: GebetaColors.panel,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: FractionallySizedBox(
+                            widthFactor: opponent.strength,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: GebetaColors.gold,
+                                borderRadius: BorderRadius.circular(4),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
