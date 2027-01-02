@@ -1,5 +1,6 @@
 // U2-12: one widget test per screen. Each test builds the screen, checks that
 // the tap targets are large enough, and uses the main button.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
